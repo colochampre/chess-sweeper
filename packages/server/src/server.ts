@@ -16,7 +16,11 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import {
   CLOSE_REFUSED,
   CLOSE_REPLACED,
+  BAD_MESSAGE_MESSAGE,
+  NOT_IN_ROOM_MESSAGE,
   PROTOCOL_STALE_MESSAGE,
+  ROOM_NOT_FOUND_MESSAGE,
+  UNKNOWN_MESSAGE_MESSAGE,
   RESUME_REFUSED_MESSAGE,
   WS_PATH,
   absenceMsLeft,
@@ -27,7 +31,9 @@ import {
   resolveMatch,
   isOriginAllowed,
   isProtocolCurrent,
+  errorMessage,
   isRoomError,
+  roomErrorMessage,
   isStale,
   leaveRoom,
   markDisconnected,
@@ -117,8 +123,8 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
   };
 
   /** Rechazo con motivo: el cliente recibe el porque y deja de reintentar. */
-  const refuse = (socket: WebSocket, message: string): void => {
-    send(socket, { t: 'error', message });
+  const refuse = (socket: WebSocket, error: ServerMessage): void => {
+    send(socket, error);
     socket.close(CLOSE_REFUSED, 'refused');
   };
 
@@ -289,7 +295,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
       // Este si se rechaza DESPUES del apreton de manos, a proposito: el navegador no le
       // deja leer al cliente el motivo de un upgrade fallido, y este es el unico rechazo
       // que el jugador puede arreglar solo. Ver AC-905.
-      if (intent === null) return refuse(ws, PROTOCOL_STALE_MESSAGE);
+      if (intent === null) return refuse(ws, errorMessage(PROTOCOL_STALE_MESSAGE, 'protocol-stale'));
 
       // `match` se resuelve aqui a una de las dos acciones de siempre: si hay alguien
       // esperando con estos ajustes se entra a su sala, y si no se crea una y se espera
@@ -315,7 +321,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         const room = createRoom(code, intent);
         rooms.set(code, room);
         const taken = takeSeat(room);
-        if (isRoomError(taken)) return refuse(ws, taken.error);
+        if (isRoomError(taken)) return refuse(ws, roomErrorMessage(taken));
         // Quien no encontro rival se queda esperando por sus ajustes.
         if (intent.a === 'match') waiting.set(matchKey(intent), { code, since: Date.now() });
         return seat(ws, room, taken);
@@ -328,12 +334,14 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         // `join` si dice la verdad, porque el codigo lo escribe una persona a mano.
         return refuse(
           ws,
-          intent.a === 'resume' ? RESUME_REFUSED_MESSAGE : 'No existe ninguna sala con ese codigo',
+          intent.a === 'resume'
+            ? errorMessage(RESUME_REFUSED_MESSAGE, 'resume-refused')
+            : errorMessage(ROOM_NOT_FOUND_MESSAGE, 'room-not-found'),
         );
       }
 
       const taken = intent.a === 'join' ? takeSeat(room) : resumeSeat(room, intent.token);
-      if (isRoomError(taken)) return refuse(ws, taken.error);
+      if (isRoomError(taken)) return refuse(ws, roomErrorMessage(taken));
       seat(ws, room, taken);
     });
   });
@@ -346,13 +354,13 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
 
     socket.on('message', (raw) => {
       const current = sessions.get(socket);
-      if (!current) return refuse(socket, 'No estas sentado en ninguna sala');
+      if (!current) return refuse(socket, errorMessage(NOT_IN_ROOM_MESSAGE, 'not-in-room'));
 
       let message: ClientMessage;
       try {
         message = JSON.parse(String(raw)) as ClientMessage;
       } catch {
-        return send(socket, { t: 'error', message: 'Mensaje mal formado' });
+        return send(socket, errorMessage(BAD_MESSAGE_MESSAGE, 'bad-message'));
       }
 
       const { room, color } = current;
@@ -360,7 +368,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         case 'move': {
           const result = playMove(room, color, message.move);
           if (isRoomError(result)) {
-            send(socket, { t: 'error', message: result.error });
+            send(socket, roomErrorMessage(result));
             return send(socket, { t: 'sync', view: viewFor(room, color) });
           }
           broadcastEvents(room, result.events);
@@ -369,7 +377,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
           // deshacerlo por una oferta seria mucho peor que no ofrecer.
           if (message.offerDraw === true) {
             const offered = offerDraw(room, color);
-            if (isRoomError(offered)) send(socket, { t: 'error', message: offered.error });
+            if (isRoomError(offered)) send(socket, roomErrorMessage(offered));
             else if (offered.agreed) broadcastEvents(room, offered.events);
           }
           // Mover contesta a la oferta del rival y desbloquea la propia (AC-1306/1308), asi
@@ -381,7 +389,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         }
         case 'draw': {
           const offered = offerDraw(room, color);
-          if (isRoomError(offered)) return send(socket, { t: 'error', message: offered.error });
+          if (isRoomError(offered)) return send(socket, roomErrorMessage(offered));
           // Con una sola oferta no termina nada: se avisa a los dos y se espera respuesta.
           if (!offered.agreed) return broadcastDrawState(room);
           // Acordadas: solo el final. Mandar ademas el acuerdo en blanco se leeria como un
@@ -391,12 +399,12 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         }
         case 'draw-decline': {
           const refused = declineDraw(room, color);
-          if (isRoomError(refused)) return send(socket, { t: 'error', message: refused.error });
+          if (isRoomError(refused)) return send(socket, roomErrorMessage(refused));
           return broadcastDrawState(room);
         }
         case 'rematch': {
           const asked = requestRematch(room, color);
-          if (isRoomError(asked)) return send(socket, { t: 'error', message: asked.error });
+          if (isRoomError(asked)) return send(socket, roomErrorMessage(asked));
           // Con una sola peticion no se reinicia nada: se avisa a los dos y se espera.
           if (!asked.agreed) return broadcastRematchState(room);
           // Los colores se intercambian: cada socket se resienta en el suyo.
@@ -432,7 +440,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
           return socket.close(1000, 'Salida voluntaria');
         }
         default:
-          return send(socket, { t: 'error', message: 'Mensaje desconocido' });
+          return send(socket, errorMessage(UNKNOWN_MESSAGE_MESSAGE, 'unknown-message'));
       }
     });
 

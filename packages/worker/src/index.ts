@@ -26,11 +26,17 @@ import {
   generateRoomCode,
   matchKey,
   resolveMatch,
+  BAD_MESSAGE_MESSAGE,
+  NOT_IN_ROOM_MESSAGE,
   PROTOCOL_STALE_MESSAGE,
+  ROOM_NOT_FOUND_MESSAGE,
+  UNKNOWN_MESSAGE_MESSAGE,
   RESUME_REFUSED_MESSAGE,
   isOriginAllowed,
   isProtocolCurrent,
+  errorMessage,
   isRoomError,
+  roomErrorMessage,
   isStale,
   leaveRoom,
   markDisconnected,
@@ -98,12 +104,13 @@ interface Attachment {
  * Rechazo con motivo: se acepta el socket solo para poder explicarse y se cierra. Un rechazo
  * HTTP dejaria al cliente sin poder leer el porque, que es justo lo que evita FR-9.
  */
-function refuseSocket(message: string): Response {
+function refuseSocket(error: ServerMessage): Response {
   const pair = new WebSocketPair();
   const [client, server] = Object.values(pair);
   server.accept();
-  server.send(encode({ t: 'error', message }));
-  server.close(1008, message);
+  server.send(encode(error));
+  // El motivo del cierre no lo ve el jugador: va el texto por si alguien mira la consola.
+  server.close(1008, error.t === 'error' ? error.message : 'refused');
   return new Response(null, { status: 101, webSocket: client });
 }
 
@@ -224,7 +231,7 @@ export default {
     // de nada, y ademas sus parametros pueden ser invalidos justo por ser viejo. El rechazo
     // va por el socket y no como HTTP porque el navegador no le deja leer al cliente el
     // motivo de un upgrade fallido, y este es el unico que el jugador arregla solo. AC-905.
-    if (!isProtocolCurrent(url.searchParams)) return refuseSocket(PROTOCOL_STALE_MESSAGE);
+    if (!isProtocolCurrent(url.searchParams)) return refuseSocket(errorMessage(PROTOCOL_STALE_MESSAGE, 'protocol-stale'));
 
     const intent = parseIntent(url.searchParams);
     if (intent === null) return new Response('Parametros de conexion invalidos', { status: 400 });
@@ -407,8 +414,8 @@ export class Room implements DurableObject {
   }
 
   /** Error de usuario: se acepta el socket solo para poder explicarlo y se cierra. */
-  private refuse(message: string): Response {
-    return refuseSocket(message);
+  private refuse(error: ServerMessage): Response {
+    return refuseSocket(error);
   }
 
   /**
@@ -447,7 +454,9 @@ export class Room implements DurableObject {
       // sala no exista no puede distinguirse desde fuera de que exista con otro asiento.
       // `join` si dice la verdad, porque el codigo lo escribe una persona a mano.
       return this.refuse(
-        intent.a === 'resume' ? RESUME_REFUSED_MESSAGE : 'No existe ninguna sala con ese codigo',
+        intent.a === 'resume'
+          ? errorMessage(RESUME_REFUSED_MESSAGE, 'resume-refused')
+          : errorMessage(ROOM_NOT_FOUND_MESSAGE, 'room-not-found'),
       );
     }
 
@@ -455,7 +464,7 @@ export class Room implements DurableObject {
       intent.a === 'resume'
         ? resumeSeat(this.room, intent.token)
         : takeSeat(this.room);
-    if (isRoomError(seat)) return routable ? unavailable() : this.refuse(seat.error);
+    if (isRoomError(seat)) return routable ? unavailable() : this.refuse(roomErrorMessage(seat));
 
     // La sala acaba de llenarse: deja de estar disponible para el siguiente que pida rival.
     if (routable) await this.dropFromQueue();
@@ -510,7 +519,7 @@ export class Room implements DurableObject {
 
     const attachment = this.attachmentOf(ws);
     if (attachment === null || this.room === null) {
-      return ws.send(encode({ t: 'error', message: 'No estas sentado en ninguna sala' }));
+      return ws.send(encode(errorMessage(NOT_IN_ROOM_MESSAGE, 'not-in-room')));
     }
     if (this.rateLimited(attachment.session)) return ws.close(1008, 'Demasiados mensajes');
     const color = attachment.color;
@@ -519,14 +528,14 @@ export class Room implements DurableObject {
     try {
       message = JSON.parse(raw) as ClientMessage;
     } catch {
-      return ws.send(encode({ t: 'error', message: 'Mensaje mal formado' }));
+      return ws.send(encode(errorMessage(BAD_MESSAGE_MESSAGE, 'bad-message')));
     }
 
     switch (message?.t) {
       case 'move': {
         const result = playMove(this.room, color, message.move);
         if (isRoomError(result)) {
-          ws.send(encode({ t: 'error', message: result.error }));
+          ws.send(encode(roomErrorMessage(result)));
           ws.send(encode({ t: 'sync', view: viewFor(this.room, color) }));
           return;
         }
@@ -536,7 +545,7 @@ export class Room implements DurableObject {
         // deshacerlo por una oferta seria mucho peor que no ofrecer.
         if (message.offerDraw === true) {
           const offered = offerDraw(this.room, color);
-          if (isRoomError(offered)) ws.send(encode({ t: 'error', message: offered.error }));
+          if (isRoomError(offered)) ws.send(encode(roomErrorMessage(offered)));
           else if (offered.agreed) this.broadcastEvents(offered.events);
         }
         // Mover contesta a la oferta del rival y desbloquea la propia (AC-1306/1308), asi
@@ -551,7 +560,7 @@ export class Room implements DurableObject {
       case 'draw': {
         const offered = offerDraw(this.room, color);
         if (isRoomError(offered)) {
-          return ws.send(encode({ t: 'error', message: offered.error }));
+          return ws.send(encode(roomErrorMessage(offered)));
         }
         // Con una sola oferta no termina nada: se avisa a los dos y se espera respuesta.
         // Acordadas, solo va el final: mandar ademas el acuerdo en blanco se leeria como un
@@ -565,7 +574,7 @@ export class Room implements DurableObject {
       case 'draw-decline': {
         const refused = declineDraw(this.room, color);
         if (isRoomError(refused)) {
-          return ws.send(encode({ t: 'error', message: refused.error }));
+          return ws.send(encode(roomErrorMessage(refused)));
         }
         this.broadcastDrawState();
         await this.save();
@@ -575,7 +584,7 @@ export class Room implements DurableObject {
       case 'rematch': {
         const asked = requestRematch(this.room, color);
         if (isRoomError(asked)) {
-          return ws.send(encode({ t: 'error', message: asked.error }));
+          return ws.send(encode(roomErrorMessage(asked)));
         }
         // Con una sola peticion no se reinicia nada: se avisa a los dos y se espera.
         if (!asked.agreed) {
@@ -619,7 +628,7 @@ export class Room implements DurableObject {
       }
 
       default:
-        return ws.send(encode({ t: 'error', message: 'Mensaje desconocido' }));
+        return ws.send(encode(errorMessage(UNKNOWN_MESSAGE_MESSAGE, 'unknown-message')));
     }
   }
 

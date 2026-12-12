@@ -185,6 +185,7 @@ describe('FR-9 los rechazos se explican', () => {
 
     const error = await client.waitFor('error');
     expect(error.t === 'error' && error.message).toMatch(/No existe/i);
+    expect(error.t === 'error' && error.code).toBe('room-not-found');
     // Y cierra: el cliente no debe quedarse reintentando contra una sala que no esta.
     await new Promise((r) => setTimeout(r, 300));
     expect(client.closeCode()).toBe(4002);

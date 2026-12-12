@@ -17,6 +17,7 @@ import {
   intentToQuery,
   isProtocolCurrent,
   isRoomError,
+  roomErrorMessage,
   isStale,
   leaveRoom,
   legalMoves,
@@ -41,7 +42,7 @@ const room = (overrides: Partial<RoomSettings> = {}) =>
   createRoom(generateRoomCode(), { ...SETTINGS, ...overrides });
 
 /** `takeSeat` devuelve asiento o error; en los tests siempre esperamos asiento. */
-const seatOf = (result: Seat | { error: string }): Seat => {
+const seatOf = (result: Seat | RoomError): Seat => {
   if (isRoomError(result)) throw new Error(`asiento inesperado: ${result.error}`);
   return result;
 };
@@ -67,6 +68,15 @@ describe('FR-1 salas', () => {
     takeSeat(r);
     const third = takeSeat(r);
     expect(isRoomError(third)).toBe(true);
+    if (isRoomError(third)) expect(third.code).toBe('room-full');
+  });
+
+  it('un movimiento fuera de turno devuelve not-your-turn', () => {
+    const r = room();
+    takeSeat(r);
+    takeSeat(r);
+    const result = playMove(r, 'b', { from: 52, to: 36 });
+    expect(isRoomError(result) && result.code).toBe('not-your-turn');
   });
 
   it('AC-104: una sala sin nadie conectado caduca', () => {
@@ -135,7 +145,10 @@ describe('FR-3 reconexion', () => {
     // equivocado. Es la fuente compartida que usan los dos transportes; si un transporte
     // dejara de leerla de aqui, este test no lo detectaria, pero un cambio accidental del
     // mensaje en si mismo si.
-    if (isRoomError(result)) expect(result.error).toBe(RESUME_REFUSED_MESSAGE);
+    if (isRoomError(result)) {
+      expect(result.error).toBe(RESUME_REFUSED_MESSAGE);
+      expect(result.code).toBe('resume-refused');
+    }
   });
 
   it('AC-304: al desconectar, el asiento queda marcado', () => {
@@ -547,8 +560,14 @@ describe('FR-13 ofrecer tablas', () => {
 
     // Esperar solo a la jugada siguiente dejaria ofrecer una vez por jugada: acoso con
     // permiso. La espera se mide en jugadas para adaptarse a lo que dure la partida.
-    expect(isRoomError(offerDraw(r, host.color))).toBe(true);
-    expect(drawMovesLeft(r, host.color)).toBe(DRAW_COOLDOWN_MOVES);
+    const cooldown = offerDraw(r, host.color);
+    expect(isRoomError(cooldown)).toBe(true);
+    // Las jugadas que faltan viajan como numero: el cliente las pluraliza segun su idioma.
+    if (isRoomError(cooldown)) {
+      expect(cooldown.code).toBe('draw-cooldown');
+      expect(cooldown.n).toBe(DRAW_COOLDOWN_MOVES);
+      expect(roomErrorMessage(cooldown)).toMatchObject({ t: 'error', code: 'draw-cooldown', n: 5 });
+    }
 
     r.game.fullmove += DRAW_COOLDOWN_MOVES - 1;
     expect(isRoomError(offerDraw(r, host.color))).toBe(true);

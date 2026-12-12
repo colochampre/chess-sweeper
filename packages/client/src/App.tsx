@@ -38,8 +38,8 @@ export function App() {
   return (
     <div className="app">
       <header className="app-head">
-        <img src={MINE_SRC} alt="" className="logo" />
         <h1>{title}</h1>
+        <img src={MINE_SRC} alt="" className="logo" />
         <LangToggle />
       </header>
       {screen === 'menu' ? <Menu /> : screen === 'lobby' ? <Lobby /> : <Game />}

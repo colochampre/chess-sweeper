@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react';
 import type { Color, EndReason } from '@cm/engine';
+import type { Key } from '../i18n.js';
+import { useT } from '../lang.js';
 import { MINE_SRC } from '../theme.js';
 import { useGame } from '../store.js';
 import { drawButton } from '../online.js';
 import { stallCounter } from '../counters.js';
 
-export const COLOR_NAME: Record<Color, string> = { w: 'Blancas', b: 'Negras' };
+/** Claves de texto, no texto: se traducen al pintar para que cambiar de idioma refresque. */
+export const COLOR_NAME: Record<Color, Key> = { w: 'color.w', b: 'color.b' };
+export const COLOR_LOWER: Record<Color, Key> = { w: 'colorLower.w', b: 'colorLower.b' };
 
-export const END_TEXT: Record<EndReason, string> = {
-  checkmate: 'Jaque mate',
-  stalemate: 'Rey ahogado: tablas',
-  'king-destroyed': 'El rey ha volado por los aires',
-  'both-kings-destroyed': 'Los dos reyes han volado: tablas',
-  'insufficient-material': 'Tablas por material insuficiente',
-  'fifty-move': 'Tablas por la regla de 50 jugadas',
-  threefold: 'Tablas por repeticion',
-  abandoned: 'Partida abandonada',
-  'agreed-draw': 'Tablas acordadas',
-  timeout: 'Se acabo el tiempo',
+export const END_TEXT: Record<EndReason, Key> = {
+  checkmate: 'end.checkmate',
+  stalemate: 'end.stalemate',
+  'king-destroyed': 'end.king-destroyed',
+  'both-kings-destroyed': 'end.both-kings-destroyed',
+  'insufficient-material': 'end.insufficient-material',
+  'fifty-move': 'end.fifty-move',
+  threefold: 'end.threefold',
+  abandoned: 'end.abandoned',
+  'agreed-draw': 'end.agreed-draw',
+  timeout: 'end.timeout',
 };
 
 /**
@@ -48,6 +52,7 @@ function useSecondsLeft(deadline: number | null): number | null {
  */
 export function Hud() {
   const s = useGame();
+  const { t } = useT();
   const secondsLeft = useSecondsLeft(s.online.opponentDeadline);
   const view = s.view;
   if (view === null) return null;
@@ -68,27 +73,27 @@ export function Hud() {
     <aside className="hud">
       {s.mode === 'online' && (
         <div className="panel online-bar">
-          <span className="label">Sala</span>
+          <span className="label">{t('hud.room')}</span>
           <strong className="code">{s.online.code ?? '—'}</strong>
           <span className={`status ${s.online.opponentConnected ? 'on' : 'off'}`}>
             {!s.online.connected
-              ? 'Reconectando…'
+              ? t('hud.reconnecting')
               : s.online.opponentConnected
-                ? 'Rival conectado'
+                ? t('hud.opponentOn')
                 : secondsLeft === null
-                  ? 'Esperando al rival…'
-                  : `Esperando al rival… ${secondsLeft}s`}
+                  ? t('hud.waiting')
+                  : t('hud.waitingSecs', { secs: secondsLeft })}
           </span>
         </div>
       )}
 
       <div className="panel counters">
-        <div className="counter" title="Minas sin detonar">
-          <img src={MINE_SRC} alt="minas" />
+        <div className="counter" title={t('hud.minesTitle')}>
+          <img src={MINE_SRC} alt={t('hud.minesAlt')} />
           <span>{String(view.minesRemaining).padStart(2, '0')}</span>
         </div>
-        <div className="counter" title="Jugada">
-          <span className="label">Jugada</span>
+        <div className="counter" title={t('hud.move')}>
+          <span className="label">{t('hud.move')}</span>
           <span>{view.fullmove}</span>
         </div>
         {/* Su propio contador y no un denominador de la jugada: `fullmove` no tiene techo,
@@ -97,9 +102,9 @@ export function Hud() {
         {stall.visible && (
           <div
             className={`counter stall${stall.close ? ' close' : ''}`}
-            title="Jugadas seguidas sin mover un peon, sin capturar y sin detonar. Al llegar al limite, tablas."
+            title={t('hud.stallTitle')}
           >
-            <span className="label">Sin peon ni captura</span>
+            <span className="label">{t('hud.stallLabel')}</span>
             <span>
               {stall.moves}/{stall.limit}
             </span>
@@ -113,21 +118,27 @@ export function Hud() {
             <span className={`dot ${view.turn}`} />
             <strong>
               {s.mode === 'hotseat' || view.turn !== s.humanColor
-                ? `Turno de ${COLOR_NAME[view.turn].toLowerCase()}`
-                : 'Te toca'}
+                ? t(view.turn === 'w' ? 'hud.turn.w' : 'hud.turn.b')
+                : t('hud.yourTurn')}
             </strong>
-            {view.inCheck && <span className="check">JAQUE</span>}
+            {view.inCheck && <span className="check">{t('hud.check')}</span>}
           </>
         ) : (
           <strong>
-            {view.endReason ? END_TEXT[view.endReason] : 'Fin'}
-            {view.winner && ` — ganan las ${COLOR_NAME[view.winner].toLowerCase()}`}
+            {view.winner
+              ? t('hud.endWins', {
+                  reason: view.endReason ? t(END_TEXT[view.endReason]) : t('hud.end'),
+                  color: t(COLOR_LOWER[view.winner]),
+                })
+              : view.endReason
+                ? t(END_TEXT[view.endReason])
+                : t('hud.end')}
           </strong>
         )}
       </div>
 
       <div className="panel actions">
-        <h3>Partida</h3>
+        <h3>{t('hud.game')}</h3>
         {/* Las tablas van primero porque son lo unico de aqui que decide la partida, y
             porque hay que contestarlas cuando llegan. Vive en el HUD, jugando (AC-1313): es
             el sitio del que FR-12 quito el de revancha, porque aquel reiniciaba la partida
@@ -144,11 +155,11 @@ export function Hud() {
                 s.offerDrawOnline();
               }}
             >
-              {draw.label}
+              {t(draw.label)}
             </button>
             {s.online.drawTheirs && (
               <button className="danger" onClick={s.declineDrawOnline}>
-                Rechazar
+                {t('hud.decline')}
               </button>
             )}
           </div>
@@ -157,20 +168,20 @@ export function Hud() {
             reiniciaba la partida al rival en mitad del juego. */}
         {s.mode !== 'online' && (
           <>
-            <button onClick={() => s.restart()}>Partida nueva</button>
-            <button onClick={() => s.restart(undefined, s.seed)}>Reiniciar misma semilla</button>
+            <button onClick={() => s.restart()}>{t('hud.newGame')}</button>
+            <button onClick={() => s.restart(undefined, s.seed)}>{t('hud.sameSeed')}</button>
           </>
         )}
         <button className="ghost" onClick={s.askLeave}>
-          Menu
+          {t('hud.menu')}
         </button>
       </div>
 
       {/* Aparte de las acciones: nada de aqui toca la partida, solo como se la mira. Juntas,
           "Ofrecer tablas" quedaba entre "Girar tablero" y una casilla de sonido. */}
       <div className="panel actions prefs">
-        <h3>Preferencias</h3>
-        <button onClick={s.flipBoard}>Girar tablero</button>
+        <h3>{t('hud.prefs')}</h3>
+        <button onClick={s.flipBoard}>{t('hud.flip')}</button>
         <label className="check-row">
           <input
             type="checkbox"
@@ -178,7 +189,7 @@ export function Hud() {
             disabled={s.mode !== 'hotseat'}
             onChange={(e) => s.setFlipEachTurn(e.target.checked)}
           />
-          Girar en cada turno
+          {t('hud.flipEach')}
         </label>
         <label className="check-row">
           <input
@@ -186,16 +197,16 @@ export function Hud() {
             checked={s.soundOn}
             onChange={(e) => s.setSoundOn(e.target.checked)}
           />
-          Sonido
+          {t('hud.sound')}
         </label>
         {s.mode !== 'online' && (
           <button onClick={s.toggleBalancePanel}>
-            {s.showBalance ? 'Ocultar' : 'Mostrar'} panel de balance
+            {t(s.showBalance ? 'hud.balanceHide' : 'hud.balanceShow')}
           </button>
         )}
       </div>
 
-      {s.error && <div className="panel error">{s.error}</div>}
+      {s.error && <div className="panel error">{t(s.error)}</div>}
     </aside>
   );
 }

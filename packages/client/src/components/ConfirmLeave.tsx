@@ -1,4 +1,5 @@
 import { useGame } from '../store.js';
+import { useT } from '../lang.js';
 
 /**
  * Salir de una partida online en curso la cede: el rival gana por abandono. Es una accion
@@ -6,19 +7,20 @@ import { useGame } from '../store.js';
  */
 export function ConfirmLeave() {
   const s = useGame();
+  const { t } = useT();
   if (!s.confirmingLeave) return null;
 
   return (
     <div className="game-over">
       <div className="card">
-        <h2>Abandonar la partida</h2>
-        <p>Si sales ahora, la partida termina y gana tu rival. No se puede deshacer.</p>
+        <h2>{t('leave.title')}</h2>
+        <p>{t('leave.body')}</p>
         <div className="row">
           <button className="primary" onClick={s.cancelLeave}>
-            Seguir jugando
+            {t('leave.stay')}
           </button>
           <button className="ghost" onClick={s.backToMenu}>
-            Abandonar
+            {t('leave.confirm')}
           </button>
         </div>
       </div>

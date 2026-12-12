@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { TIME_CONTROLS, type Color, type PieceType, type TimeControl } from '@cm/engine';
 import { pieceSrc } from '../theme.js';
 import { useGame } from '../store.js';
+import { useT } from '../lang.js';
+import type { Key } from '../i18n.js';
 import { clockRemaining, formatClock, type ClockView } from '../online.js';
 import { playerStrip } from '../players.js';
 import { Board } from './Board.js';
@@ -12,7 +14,8 @@ import { COLOR_NAME } from './Hud.js';
 /** Un lado de la mesa. Ni store ni partida: lo que se dibuja y nada mas. */
 export interface SideModel {
   color: Color;
-  label: string;
+  /** Clave de texto: la tira se traduce al pintar. */
+  label: Key;
   /** Piezas que capturo este jugador. Vacio antes de empezar. */
   taken: PieceType[];
   advantage: number;
@@ -22,13 +25,14 @@ export interface SideModel {
 }
 
 function Side({ color, label, taken, advantage, clockMs, ticking }: SideModel) {
+  const { t } = useT();
   return (
     <div className="side-bar">
       <span className={`dot ${color}`} />
-      <span className="who">{label}</span>
+      <span className="who">{t(label)}</span>
       <div className="graveyard">
-        {taken.map((t, i) => (
-          <img key={`${t}${i}`} src={pieceSrc(t, color === 'w' ? 'b' : 'w')} alt={t} />
+        {taken.map((type, i) => (
+          <img key={`${type}${i}`} src={pieceSrc(type, color === 'w' ? 'b' : 'w')} alt={t(`piece.${type}`)} />
         ))}
       </div>
       {advantage > 0 && <span className="advantage">+{advantage}</span>}
@@ -56,15 +60,16 @@ export function TableView({
 }: {
   top: SideModel;
   bottom: SideModel;
-  note?: string;
+  note?: Key;
   children: ReactNode;
 }) {
+  const { t } = useT();
   return (
     <div className="table">
       <Side {...top} />
       <div className="board-area">{children}</div>
       <Side {...bottom} />
-      {note !== undefined && <span className="hint table-note">{note}</span>}
+      {note !== undefined && <span className="hint table-note">{t(note)}</span>}
     </div>
   );
 }
@@ -82,7 +87,7 @@ export function openingSides(
   const setting = TIME_CONTROLS[timeControl];
   const clockMs = setting === null ? null : setting.initialMs;
   const rival: Color = yourColor === 'w' ? 'b' : 'w';
-  const side = (color: Color, label: string): SideModel => ({
+  const side = (color: Color, label: Key): SideModel => ({
     color,
     label,
     taken: [],
@@ -92,7 +97,7 @@ export function openingSides(
     ticking: false,
   });
 
-  return { top: side(rival, 'Tu rival'), bottom: side(yourColor, 'Vos') };
+  return { top: side(rival, 'side.rival'), bottom: side(yourColor, 'side.you') };
 }
 
 /**
@@ -130,8 +135,8 @@ export function Table() {
   // las tiras se dan la vuelta con el tablero y siguen diciendo la verdad (AC-703).
   const bottom = s.orientation;
   const top: Color = bottom === 'w' ? 'b' : 'w';
-  const name = (c: Color): string =>
-    s.mode === 'hotseat' || c !== s.humanColor ? COLOR_NAME[c] : 'Vos';
+  const name = (c: Color): Key =>
+    s.mode === 'hotseat' || c !== s.humanColor ? COLOR_NAME[c] : 'side.you';
   const side = (color: Color): SideModel => ({
     color,
     label: name(color),
@@ -144,7 +149,7 @@ export function Table() {
     <TableView
       top={side(top)}
       bottom={side(bottom)}
-      note={clock !== null && clock.running === null ? 'Reloj en pausa' : undefined}
+      note={clock !== null && clock.running === null ? 'table.clockPaused' : undefined}
     >
       <Board />
       <GameOver />

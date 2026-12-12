@@ -1,0 +1,385 @@
+/**
+ * Textos de la interfaz en dos idiomas, sin dependencias.
+ *
+ * Esta parte es pura: ni React, ni zustand, ni `localStorage`. El idioma activo vive en
+ * `lang.ts`. Asi lo que se decide aqui (que idioma toca, como se pluraliza) se puede probar
+ * sin navegador, y los modulos que no son de React —`online.ts`, `menuOptions.ts`, el store—
+ * devuelven CLAVES en vez de texto: se traducen al pintar, y por eso cambiar de idioma a
+ * mitad de partida refresca todo sin tocar el estado de la partida.
+ *
+ * Los textos que llegan del servidor (`{ t: 'error', message }`) no pasan por aqui: vienen
+ * ya escritos y se muestran tal cual (`{ raw }`).
+ */
+
+export type Lang = 'es' | 'en';
+
+export const LANGS: readonly Lang[] = ['es', 'en'];
+
+export const isLang = (value: unknown): value is Lang => value === 'es' || value === 'en';
+
+/**
+ * El idioma con el que arranca: el guardado, y si no hay, el del navegador. Cualquier cosa
+ * que empiece por "es" es espanol; el resto, ingles.
+ */
+export function resolveLang(saved: string | null | undefined, navigatorLang: string | undefined): Lang {
+  if (isLang(saved)) return saved;
+  return navigatorLang?.toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+// Las claves de las plurales terminan en `.one` / `.other`: se piden por su base.
+const es = {
+  // --- Cabecera ---
+  'app.title': 'Ajedrez Minado',
+  'lang.switch': 'Cambiar a ingles',
+
+  // --- App ---
+  'app.caption': 'Clic derecho: poner o quitar una bandera roja.',
+
+  // --- Colores y piezas ---
+  'color.w': 'Blancas',
+  'color.b': 'Negras',
+  'colorLower.w': 'blancas',
+  'colorLower.b': 'negras',
+  'piece.k': 'rey',
+  'piece.q': 'dama',
+  'piece.r': 'torre',
+  'piece.b': 'alfil',
+  'piece.n': 'caballo',
+  'piece.p': 'peon',
+  'board.pieceAlt': '{piece} ({color})',
+  'board.mine': 'mina',
+  'board.flag': 'bandera',
+
+  // --- Opciones del menu ---
+  'mode.online': 'Online',
+  'mode.online.hint': 'Crea una sala o entra con un codigo',
+  'mode.bot': 'Contra la maquina',
+  'mode.bot.hint': 'Elige la fuerza del rival',
+  'mode.hotseat': 'Dos jugadores',
+  'mode.hotseat.hint': 'Mismo dispositivo, el tablero gira en cada turno',
+  'difficulty.easy': 'Facil',
+  'difficulty.normal': 'Normal',
+  'difficulty.hard': 'Dificil',
+
+  // --- Menu ---
+  'menu.mineCount': '{count} minas',
+  'menu.mineHelp':
+    'escondidas en las {rows} filas del medio. La pieza que pise una se lleva por delante todo lo que tenga alrededor.',
+  'menu.resume.title': 'Tenes una partida sin terminar',
+  'menu.resume.button': 'Volver a mi partida',
+  'menu.resume.room': 'Sala',
+  'menu.resume.detail':
+    'Volves con la posicion como la dejaste. Si tardas demasiado, gana tu rival por abandono.',
+  'menu.clock': 'Reloj',
+  'menu.start': 'Empezar partida',
+  'menu.startHint': 'Te buscamos un rival.',
+  'menu.friend': 'Jugar con un amigo',
+  'menu.friendHint': 'Te damos un codigo para pasarle',
+  'menu.joinPlaceholder': 'Entrar con un codigo',
+  'menu.join': 'Unirse',
+  'menu.options': 'Opciones de partida',
+  'menu.mines': 'Cantidad de minas',
+  'menu.color': 'Tu color',
+  'menu.colorRandom': 'Al azar',
+  'menu.botStrength': 'Fuerza de la maquina',
+
+  // --- Lobby ---
+  'lobby.caption': 'Las minas se reparten al crear la sala. Ni vos ni tu rival sabeis donde estan.',
+  'lobby.backToMenu': 'Volver al menu',
+  'lobby.searching': 'Buscando rival',
+  'lobby.searchingHint': 'Te sentamos con el primero que pida una partida como esta.',
+  'lobby.roomCode': 'Codigo de sala',
+  'lobby.shareHint': 'Pasaselo a tu rival para que se una desde el menu.',
+  'lobby.requesting': 'Conectado. Pidiendo la sala…',
+  'lobby.connecting': 'Conectando con el servidor…',
+  'lobby.stopSearching': 'Dejar de buscar',
+  'lobby.cancel': 'Cancelar',
+
+  // --- Mesa ---
+  'side.you': 'Vos',
+  'side.rival': 'Tu rival',
+  'table.clockPaused': 'Reloj en pausa',
+
+  // --- HUD ---
+  'hud.room': 'Sala',
+  'hud.reconnecting': 'Reconectando…',
+  'hud.opponentOn': 'Rival conectado',
+  'hud.waiting': 'Esperando al rival…',
+  'hud.waitingSecs': 'Esperando al rival… {secs}s',
+  'hud.minesAlt': 'minas',
+  'hud.minesTitle': 'Minas sin detonar',
+  'hud.move': 'Jugada',
+  'hud.stallTitle':
+    'Jugadas seguidas sin mover un peon, sin capturar y sin detonar. Al llegar al limite, tablas.',
+  'hud.stallLabel': 'Sin peon ni captura',
+  'hud.turn.w': 'Turno de blancas',
+  'hud.turn.b': 'Turno de negras',
+  'hud.yourTurn': 'Te toca',
+  'hud.check': 'JAQUE',
+  'hud.end': 'Fin',
+  'hud.endWins': '{reason} — ganan las {color}',
+  'hud.game': 'Partida',
+  'hud.decline': 'Rechazar',
+  'hud.newGame': 'Partida nueva',
+  'hud.sameSeed': 'Reiniciar misma semilla',
+  'hud.menu': 'Menu',
+  'hud.prefs': 'Preferencias',
+  'hud.flip': 'Girar tablero',
+  'hud.flipEach': 'Girar en cada turno',
+  'hud.sound': 'Sonido',
+  'hud.balanceShow': 'Mostrar panel de balance',
+  'hud.balanceHide': 'Ocultar panel de balance',
+
+  // --- Motivos de final ---
+  'end.checkmate': 'Jaque mate',
+  'end.stalemate': 'Rey ahogado: tablas',
+  'end.king-destroyed': 'El rey ha volado por los aires',
+  'end.both-kings-destroyed': 'Los dos reyes han volado: tablas',
+  'end.insufficient-material': 'Tablas por material insuficiente',
+  'end.fifty-move': 'Tablas por la regla de 50 jugadas',
+  'end.threefold': 'Tablas por repeticion',
+  'end.abandoned': 'Partida abandonada',
+  'end.agreed-draw': 'Tablas acordadas',
+  'end.timeout': 'Se acabo el tiempo',
+
+  // --- Tablas ---
+  'draw.accept': 'Aceptar tablas',
+  'draw.offered': 'Tablas ofrecidas',
+  'draw.cancel': 'Cancelar la oferta',
+  'draw.wait.one': 'Tablas en {n} jugada',
+  'draw.wait.other': 'Tablas en {n} jugadas',
+  'draw.offerOnMove': 'Ofrecer tablas al mover',
+  'draw.offer': 'Ofrecer tablas',
+
+  // --- Fin de partida ---
+  'over.title': 'Fin de la partida',
+  'over.draw': 'Nadie gana: la partida acaba en tablas.',
+  'over.youWon': 'Ganas tu.',
+  'over.lostBot': 'Gana la maquina.',
+  'over.lostOnline': 'Gana tu rival.',
+  'over.winner': 'Ganan las {color}.',
+  'over.again': 'Otra partida',
+  'over.rematch': 'Revancha',
+  'over.rematchWaiting': 'Esperando a tu rival…',
+  'over.rematchTheirs': 'Tu rival quiere la revancha',
+  'over.sameSeed': 'Repetir semilla',
+
+  // --- Abandonar ---
+  'leave.title': 'Abandonar la partida',
+  'leave.body': 'Si sales ahora, la partida termina y gana tu rival. No se puede deshacer.',
+  'leave.stay': 'Seguir jugando',
+  'leave.confirm': 'Abandonar',
+
+  // --- Panel de balance ---
+  'balance.title': 'Panel de balance',
+  'balance.size': 'Tamano del tablero: {files}x{ranks}',
+  'balance.mines': 'Minas: {count} de {max} ({pct}%)',
+  'balance.rows': 'Filas con minas: {rows}',
+  'balance.radius': 'Radio de explosion: {radius} ({side}x{side})',
+  'balance.chain': 'Explosiones en cadena',
+  'balance.transit': 'Revelar casillas de paso',
+  'balance.kingImmune': 'Rey inmune a las minas',
+  'balance.seed': 'Semilla',
+  'balance.apply': 'Aplicar',
+  'balance.hint': 'Para medir de verdad, usa el simulador headless:',
+
+  // --- Errores del cliente ---
+  'err.connect': 'No se pudo conectar con el servidor.',
+  'err.badCode': '"{code}" no es un codigo de sala valido: son 6 caracteres.',
+};
+
+export type Key = keyof typeof es;
+
+/**
+ * El ingles tiene que tener EXACTAMENTE las claves del espanol: `Record<Key, string>` falla
+ * al compilar si falta una y, por ser un literal, tambien si sobra.
+ */
+const en: Record<Key, string> = {
+  'app.title': 'Chess Minesweeper',
+  'lang.switch': 'Switch to Spanish',
+
+  'app.caption': 'Right click: place or remove a red flag.',
+
+  'color.w': 'White',
+  'color.b': 'Black',
+  'colorLower.w': 'white',
+  'colorLower.b': 'black',
+  'piece.k': 'king',
+  'piece.q': 'queen',
+  'piece.r': 'rook',
+  'piece.b': 'bishop',
+  'piece.n': 'knight',
+  'piece.p': 'pawn',
+  'board.pieceAlt': '{color} {piece}',
+  'board.mine': 'mine',
+  'board.flag': 'flag',
+
+  'mode.online': 'Online',
+  'mode.online.hint': 'Create a room or join with a code',
+  'mode.bot': 'Against the computer',
+  'mode.bot.hint': "Choose your opponent's strength",
+  'mode.hotseat': 'Two players',
+  'mode.hotseat.hint': 'Same device, the board turns every move',
+  'difficulty.easy': 'Easy',
+  'difficulty.normal': 'Normal',
+  'difficulty.hard': 'Hard',
+
+  'menu.mineCount': '{count} mines',
+  'menu.mineHelp':
+    'hidden in the {rows} middle ranks. A piece that steps on one takes out everything around it.',
+  'menu.resume.title': 'You have an unfinished game',
+  'menu.resume.button': 'Back to my game',
+  'menu.resume.room': 'Room',
+  'menu.resume.detail':
+    'You come back to the position as you left it. If you take too long, your opponent wins by abandonment.',
+  'menu.clock': 'Clock',
+  'menu.start': 'Start game',
+  'menu.startHint': "We'll find you an opponent.",
+  'menu.friend': 'Play with a friend',
+  'menu.friendHint': 'We give you a code to share',
+  'menu.joinPlaceholder': 'Join with a code',
+  'menu.join': 'Join',
+  'menu.options': 'Game options',
+  'menu.mines': 'Number of mines',
+  'menu.color': 'Your color',
+  'menu.colorRandom': 'Random',
+  'menu.botStrength': 'Computer strength',
+
+  'lobby.caption':
+    'Mines are placed when the room is created. Neither you nor your opponent knows where they are.',
+  'lobby.backToMenu': 'Back to menu',
+  'lobby.searching': 'Looking for an opponent',
+  'lobby.searchingHint': "We'll seat you with the first player who asks for a game like this one.",
+  'lobby.roomCode': 'Room code',
+  'lobby.shareHint': 'Pass it to your opponent so they can join from the menu.',
+  'lobby.requesting': 'Connected. Requesting the room…',
+  'lobby.connecting': 'Connecting to the server…',
+  'lobby.stopSearching': 'Stop searching',
+  'lobby.cancel': 'Cancel',
+
+  'side.you': 'You',
+  'side.rival': 'Your opponent',
+  'table.clockPaused': 'Clock paused',
+
+  'hud.room': 'Room',
+  'hud.reconnecting': 'Reconnecting…',
+  'hud.opponentOn': 'Opponent connected',
+  'hud.waiting': 'Waiting for the opponent…',
+  'hud.waitingSecs': 'Waiting for the opponent… {secs}s',
+  'hud.minesAlt': 'mines',
+  'hud.minesTitle': 'Undetonated mines',
+  'hud.move': 'Move',
+  'hud.stallTitle':
+    'Consecutive moves without a pawn move, a capture or a detonation. At the limit, it is a draw.',
+  'hud.stallLabel': 'No pawn or capture',
+  'hud.turn.w': "White's turn",
+  'hud.turn.b': "Black's turn",
+  'hud.yourTurn': 'Your turn',
+  'hud.check': 'CHECK',
+  'hud.end': 'End',
+  'hud.endWins': '{reason} — {color} wins',
+  'hud.game': 'Game',
+  'hud.decline': 'Decline',
+  'hud.newGame': 'New game',
+  'hud.sameSeed': 'Restart with same seed',
+  'hud.menu': 'Menu',
+  'hud.prefs': 'Preferences',
+  'hud.flip': 'Flip board',
+  'hud.flipEach': 'Flip every turn',
+  'hud.sound': 'Sound',
+  'hud.balanceShow': 'Show balance panel',
+  'hud.balanceHide': 'Hide balance panel',
+
+  'end.checkmate': 'Checkmate',
+  'end.stalemate': 'Stalemate: draw',
+  'end.king-destroyed': 'The king was blown up',
+  'end.both-kings-destroyed': 'Both kings were blown up: draw',
+  'end.insufficient-material': 'Draw by insufficient material',
+  'end.fifty-move': 'Draw by the 50-move rule',
+  'end.threefold': 'Draw by repetition',
+  'end.abandoned': 'Game abandoned',
+  'end.agreed-draw': 'Draw by agreement',
+  'end.timeout': 'Time is up',
+
+  'draw.accept': 'Accept draw',
+  'draw.offered': 'Draw offered',
+  'draw.cancel': 'Cancel the offer',
+  'draw.wait.one': 'Draw in {n} move',
+  'draw.wait.other': 'Draw in {n} moves',
+  'draw.offerOnMove': 'Offer draw with your move',
+  'draw.offer': 'Offer draw',
+
+  'over.title': 'Game over',
+  'over.draw': 'Nobody wins: the game ends in a draw.',
+  'over.youWon': 'You win.',
+  'over.lostBot': 'The computer wins.',
+  'over.lostOnline': 'Your opponent wins.',
+  'over.winner': 'The {color} pieces win.',
+  'over.again': 'Play again',
+  'over.rematch': 'Rematch',
+  'over.rematchWaiting': 'Waiting for your opponent…',
+  'over.rematchTheirs': 'Your opponent wants a rematch',
+  'over.sameSeed': 'Replay seed',
+
+  'leave.title': 'Abandon the game',
+  'leave.body': 'If you leave now, the game ends and your opponent wins. This cannot be undone.',
+  'leave.stay': 'Keep playing',
+  'leave.confirm': 'Abandon',
+
+  'balance.title': 'Balance panel',
+  'balance.size': 'Board size: {files}x{ranks}',
+  'balance.mines': 'Mines: {count} of {max} ({pct}%)',
+  'balance.rows': 'Ranks with mines: {rows}',
+  'balance.radius': 'Blast radius: {radius} ({side}x{side})',
+  'balance.chain': 'Chain explosions',
+  'balance.transit': 'Reveal squares along the path',
+  'balance.kingImmune': 'King immune to mines',
+  'balance.seed': 'Seed',
+  'balance.apply': 'Apply',
+  'balance.hint': 'To measure for real, use the headless simulator:',
+
+  'err.connect': 'Could not connect to the server.',
+  'err.badCode': '"{code}" is not a valid room code: it is 6 characters.',
+};
+
+const DICTIONARIES: Record<Lang, Record<Key, string>> = { es, en };
+
+/** Claves plurales, sin el sufijo: `draw.wait` para `draw.wait.one` y `draw.wait.other`. */
+export type PluralBase = Key extends infer K ? (K extends `${infer B}.one` ? B : never) : never;
+
+export type Params = Record<string, string | number>;
+
+/**
+ * Lo que un modulo sin React puede devolver en vez de texto. `raw` es para lo que ya viene
+ * escrito, como los errores del servidor: no se traduce.
+ */
+export type Text =
+  | { key: Key; params?: Params }
+  | { plural: PluralBase; n: number; params?: Params }
+  | { raw: string };
+
+export const text = (key: Key, params?: Params): Text => ({ key, params });
+
+const interpolate = (template: string, params: Params | undefined): string =>
+  params === undefined
+    ? template
+    : template.replace(/\{(\w+)\}/g, (whole, name: string) =>
+        name in params ? String(params[name]) : whole,
+      );
+
+/** Resuelve una clave o un `Text` al idioma pedido. */
+export function translate(lang: Lang, input: Key | Text, params?: Params): string {
+  const dict = DICTIONARIES[lang];
+  if (typeof input === 'string') return interpolate(dict[input], params);
+  if ('raw' in input) return input.raw;
+  if ('plural' in input) {
+    const form = new Intl.PluralRules(lang).select(input.n) === 'one' ? 'one' : 'other';
+    const key = `${input.plural}.${form}` as Key;
+    return interpolate(dict[key], { ...input.params, n: input.n });
+  }
+  return interpolate(dict[input.key], input.params);
+}
+
+/** Para los tests: todas las claves de un idioma. */
+export const keysOf = (lang: Lang): string[] => Object.keys(DICTIONARIES[lang]);
+export const rawTemplate = (lang: Lang, key: Key): string => DICTIONARIES[lang][key];

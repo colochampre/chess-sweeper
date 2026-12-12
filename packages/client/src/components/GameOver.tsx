@@ -1,50 +1,53 @@
 import { useGame } from '../store.js';
-import { COLOR_NAME, END_TEXT } from './Hud.js';
+import { useT } from '../lang.js';
+import type { Key } from '../i18n.js';
+import { COLOR_LOWER, END_TEXT } from './Hud.js';
 
 export function GameOver() {
   const s = useGame();
+  const { t } = useT();
   const view = s.view;
   if (view === null || view.status === 'playing' || s.animating) return null;
 
   const youWon = s.mode !== 'hotseat' && view.winner === s.humanColor;
   const youLost = s.mode !== 'hotseat' && view.winner !== null && view.winner !== s.humanColor;
   // En online el rival es una persona. Llamarlo "la maquina" solo tiene sentido contra el bot.
-  const defeatText = s.mode === 'bot' ? 'Gana la maquina.' : 'Gana tu rival.';
+  const defeatKey: Key = s.mode === 'bot' ? 'over.lostBot' : 'over.lostOnline';
 
   // La revancha se acuerda entre dos: el boton dice en que punto esta el acuerdo, porque un
   // boton que no responde no se distingue de uno roto.
   const rematchPending = s.mode === 'online' && s.online.rematchMine;
-  const rematchLabel =
+  const rematchLabel: Key =
     s.mode !== 'online'
-      ? 'Otra partida'
+      ? 'over.again'
       : s.online.rematchMine
-        ? 'Esperando a tu rival…'
+        ? 'over.rematchWaiting'
         : s.online.rematchTheirs
-          ? 'Tu rival quiere la revancha'
-          : 'Revancha';
+          ? 'over.rematchTheirs'
+          : 'over.rematch';
 
   return (
     <div className="game-over">
       <div className="card">
-        <h2>{view.endReason ? END_TEXT[view.endReason] : 'Fin de la partida'}</h2>
+        <h2>{view.endReason ? t(END_TEXT[view.endReason]) : t('over.title')}</h2>
         <p>
           {view.winner === null
-            ? 'Nadie gana: la partida acaba en tablas.'
+            ? t('over.draw')
             : youWon
-              ? 'Ganas tu.'
+              ? t('over.youWon')
               : youLost
-                ? defeatText
-                : `Ganan las ${COLOR_NAME[view.winner].toLowerCase()}.`}
+                ? t(defeatKey)
+                : t('over.winner', { color: t(COLOR_LOWER[view.winner]) })}
         </p>
         <div className="row">
           <button className="primary" onClick={() => s.restart()} disabled={rematchPending}>
-            {rematchLabel}
+            {t(rematchLabel)}
           </button>
           {s.mode !== 'online' && (
-            <button onClick={() => s.restart(undefined, s.seed)}>Repetir semilla</button>
+            <button onClick={() => s.restart(undefined, s.seed)}>{t('over.sameSeed')}</button>
           )}
           <button className="ghost" onClick={s.backToMenu}>
-            Menu
+            {t('hud.menu')}
           </button>
         </div>
       </div>

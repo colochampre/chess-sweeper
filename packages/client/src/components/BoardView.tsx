@@ -3,6 +3,7 @@ import { cellTransform, displayOrder, isLightSquare, toCell } from '../coords.js
 import { registerPiece } from '../anim/pieceRefs.js';
 import { FLAG_SRC, MINE_SRC, NUMBER_COLORS, pieceSrc } from '../theme.js';
 import type { BoardScene } from '../boardScene.js';
+import { useT } from '../lang.js';
 
 export interface BoardViewProps {
   scene: BoardScene;
@@ -28,6 +29,7 @@ export function BoardView({
   onRightClickSquare,
   animated = false,
 }: BoardViewProps) {
+  const { t } = useT();
   const c = scene.config;
   // Siempre se dibuja con la fila 1 abajo; girar el tablero es cosa del CSS.
   const order = displayOrder(c);
@@ -88,9 +90,9 @@ export function BoardView({
                   {n}
                 </span>
               )}
-              {scene.craters[sq] && <img className="mine" src={MINE_SRC} alt="mina" />}
+              {scene.craters[sq] && <img className="mine" src={MINE_SRC} alt={t('board.mine')} />}
               {!revealed && <div className="fog" />}
-              {!revealed && scene.flags[sq] && <img className="flag" src={FLAG_SRC} alt="bandera" />}
+              {!revealed && scene.flags[sq] && <img className="flag" src={FLAG_SRC} alt={t('board.flag')} />}
               {targets.has(sq) && <div className={hasPiece ? 'target-ring' : 'target-dot'} />}
               {file && <span className="coord file">{file}</span>}
               {rank && <span className="coord rank">{rank}</span>}
@@ -107,7 +109,10 @@ export function BoardView({
             className={`piece${scene.dying.includes(p.id) ? ' dying' : ''}`}
             style={{ transform: cellTransform(toCell(p.sq, c)) }}
           >
-            <img src={pieceSrc(p.type, p.color)} alt={`${p.color}${p.type}`} draggable={false} />
+            <img src={pieceSrc(p.type, p.color)} alt={t('board.pieceAlt', {
+                piece: t(`piece.${p.type}`),
+                color: t(p.color === 'w' ? 'colorLower.w' : 'colorLower.b'),
+              })} draggable={false} />
           </div>
         ))}
       </div>

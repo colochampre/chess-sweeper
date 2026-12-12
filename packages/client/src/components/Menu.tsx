@@ -11,6 +11,7 @@ import {
 } from '@cm/engine';
 import { pieceSrc } from '../theme.js';
 import { useGame } from '../store.js';
+import { useT } from '../lang.js';
 import { loadSeat } from '../online.js';
 import { previewScene } from '../boardScene.js';
 import { BoardView } from './BoardView.js';
@@ -31,6 +32,7 @@ import {
 const BOARD_SIZE = DEFAULT_CONFIG.files;
 
 export function Menu() {
+  const { t } = useT();
   const { startLocal, hostOnline, matchOnline, joinOnline, resumeOnline, error } = useGame();
   const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_DIFFICULTY);
   const [botLevel, setBotLevel] = useState<Difficulty>(DEFAULT_BOT_LEVEL);
@@ -66,26 +68,25 @@ export function Menu() {
           <BoardView scene={scene} />
         </TableView>
         <p className="stage-caption">
-          <strong>{scene.config.mineCount} minas</strong> escondidas en las {mineRows} filas
-          del medio. La pieza que pise una se lleva por delante todo lo que tenga alrededor.
+          <strong>{t('menu.mineCount', { count: scene.config.mineCount })}</strong>{' '}
+          {t('menu.mineHelp', { rows: mineRows })}
         </p>
       </div>
 
       <div className="rail">
-        {error && <div className="panel error">{error}</div>}
+        {error && <div className="panel error">{t(error)}</div>}
 
         {/* AC-1004: se ofrece nada mas abrir el menu, arriba de todo y sin elegir nada
             antes. Estaba enterrado bajo la opcion de crear una sala nueva: para encontrar
             como volver habia que empezar por irse. */}
         {savedSeat && (
           <div className="panel resume">
-            <span className="label">Tenes una partida sin terminar</span>
+            <span className="label">{t('menu.resume.title')}</span>
             <button className="primary" onClick={() => resumeOnline()}>
-              Volver a mi partida
+              {t('menu.resume.button')}
             </button>
             <small>
-              Sala <code>{savedSeat.code}</code>. Volves con la posicion como la dejaste. Si
-              tardas demasiado, gana tu rival por abandono.
+              {t('menu.resume.room')} <code>{savedSeat.code}</code>. {t('menu.resume.detail')}
             </small>
           </div>
         )}
@@ -105,17 +106,17 @@ export function Menu() {
                 checked={clockOn}
                 onChange={(e) => setClockOn(e.target.checked)}
               />
-              Reloj
+              {t('menu.clock')}
             </label>
             <div className="options">
-              {TIME_OPTIONS.map((t) => (
+              {TIME_OPTIONS.map((o) => (
                 <button
-                  key={t.value}
-                  className={`option${clockOn && timeControl === t.value ? ' active' : ''}`}
+                  key={o.value}
+                  className={`option${clockOn && timeControl === o.value ? ' active' : ''}`}
                   disabled={!clockOn}
-                  onClick={() => setTimeControl(t.value)}
+                  onClick={() => setTimeControl(o.value)}
                 >
-                  <strong>{t.label}</strong>
+                  <strong>{o.label}</strong>
                 </button>
               ))}
             </div>
@@ -131,9 +132,9 @@ export function Menu() {
               matchOnline({ difficulty, boardSize: BOARD_SIZE, hostColor: color, timeControl: clock })
             }
           >
-            Empezar partida
+            {t('menu.start')}
           </button>
-          <p className="hint start-hint">Te buscamos un rival.</p>
+          <p className="hint start-hint">{t('menu.startHint')}</p>
 
           <div className="alt">
             <button
@@ -142,8 +143,8 @@ export function Menu() {
                 hostOnline({ difficulty, boardSize: BOARD_SIZE, hostColor: color, timeControl: clock })
               }
             >
-              <strong>Jugar con un amigo</strong>
-              <small>Te damos un codigo para pasarle</small>
+              <strong>{t('menu.friend')}</strong>
+              <small>{t('menu.friendHint')}</small>
             </button>
 
             {/* El propio control dice lo que pide, sin etiqueta aparte: el sitio donde se
@@ -153,8 +154,8 @@ export function Menu() {
                 un codigo se lea como un codigo, no para una frase. */}
             <div className="join-row">
               <input
-                placeholder="Entrar con un codigo"
-                aria-label="Entrar con un codigo"
+                placeholder={t('menu.joinPlaceholder')}
+                aria-label={t('menu.joinPlaceholder')}
                 value={joinCode}
                 maxLength={ROOM_CODE_LENGTH}
                 // AC-1006: se normaliza al escribir, no al enviar, asi lo que se ve en la
@@ -165,7 +166,7 @@ export function Menu() {
                 }
               />
               <button disabled={!isValidRoomCode(joinCode)} onClick={() => joinOnline(joinCode)}>
-                Unirse
+                {t('menu.join')}
               </button>
             </div>
 
@@ -176,18 +177,18 @@ export function Menu() {
                 className="alt-action"
                 onClick={() => play(m.value === 'bot' ? 'bot' : 'hotseat')}
               >
-                <strong>{m.label}</strong>
-                <small>{m.hint}</small>
+                <strong>{t(m.label)}</strong>
+                {m.hint && <small>{t(m.hint)}</small>}
               </button>
             ))}
           </div>
 
           {/* AC-302: abren plegadas y con su valor puesto. Se puede jugar sin abrirlas. */}
           <details className="tweaks">
-            <summary>Opciones de partida</summary>
+            <summary>{t('menu.options')}</summary>
 
             <section>
-              <h2>Cantidad de minas</h2>
+              <h2>{t('menu.mines')}</h2>
               <div className="options row">
                 {DIFFICULTIES.map((d) => (
                   <button
@@ -195,14 +196,14 @@ export function Menu() {
                     className={`option${difficulty === d.value ? ' active' : ''}`}
                     onClick={() => setDifficulty(d.value)}
                   >
-                    <strong>{d.label}</strong>
+                    <strong>{t(d.label)}</strong>
                   </button>
                 ))}
               </div>
             </section>
 
             <section>
-              <h2>Tu color</h2>
+              <h2>{t('menu.color')}</h2>
               <div className="options row">
                 {(['w', 'b', 'random'] as const).map((value) => (
                   <button
@@ -211,7 +212,7 @@ export function Menu() {
                     onClick={() => setColor(value)}
                   >
                     {value === 'random' ? (
-                      <strong>Al azar</strong>
+                      <strong>{t('menu.colorRandom')}</strong>
                     ) : (
                       <img className="swatch" src={pieceSrc('k', value)} alt="" />
                     )}
@@ -221,7 +222,7 @@ export function Menu() {
             </section>
 
             <section>
-              <h2>Fuerza de la maquina</h2>
+              <h2>{t('menu.botStrength')}</h2>
               <div className="options row">
                 {DIFFICULTIES.map((d) => (
                   <button
@@ -229,7 +230,7 @@ export function Menu() {
                     className={`option${botLevel === d.value ? ' active' : ''}`}
                     onClick={() => setBotLevel(d.value)}
                   >
-                    <strong>{d.label}</strong>
+                    <strong>{t(d.label)}</strong>
                   </button>
                 ))}
               </div>

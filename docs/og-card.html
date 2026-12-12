@@ -1,0 +1,179 @@
+<!doctype html>
+<!--
+  Source of packages/client/public/og-image.png (1200x630), the image link previews show
+  (WhatsApp, Discord, X...). To regenerate it, from the repo root:
+
+    "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new \
+      --hide-scrollbars --window-size=1200,630 --default-background-color=00000000 \
+      --screenshot="$PWD/packages/client/public/og-image.png" "file:///$PWD/docs/og-card.html"
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      :root {
+        --board-light: #ebecd0;
+        --board-dark: #739552;
+        --fog: #bdbdbd;
+        --fog-hi: #ffffff;
+        --fog-lo: #7b7b7b;
+        --bg: #262421;
+        --line: #3d3a37;
+        --text: #e9e5df;
+        --muted: #9b958c;
+        --accent-hi: #a9d16b;
+        --danger: #d4483b;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      body {
+        background: radial-gradient(circle at 78% 50%, #3a3631 0%, var(--bg) 60%);
+        color: var(--text);
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        display: flex;
+        align-items: center;
+        gap: 64px;
+        padding: 0 72px;
+        box-sizing: border-box;
+      }
+      .copy {
+        flex: 1;
+      }
+      .title {
+        margin: 0 0 28px;
+        font-size: 76px;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        font-weight: 700;
+      }
+      .title img {
+        width: 72px;
+        margin-left: 14px;
+        vertical-align: -6px;
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)) invert(0.92);
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .tagline {
+        margin: 0 0 34px;
+        font-size: 31px;
+        line-height: 1.35;
+        color: var(--muted);
+      }
+      .tagline b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .modes {
+        display: flex;
+        gap: 12px;
+      }
+      .modes span {
+        font-size: 22px;
+        padding: 8px 18px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        color: var(--accent-hi);
+      }
+      .board {
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(6, 78px);
+        grid-template-rows: repeat(6, 78px);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 4px var(--line);
+      }
+      .sq {
+        display: grid;
+        place-items: center;
+        font-size: 44px;
+        font-weight: 800;
+      }
+      .sq img {
+        width: 70px;
+      }
+      .l {
+        background: var(--board-light);
+      }
+      .d {
+        background: var(--board-dark);
+      }
+      .fog {
+        background: var(--fog);
+        border: 7px solid;
+        border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
+      }
+      .boom {
+        background: var(--danger);
+      }
+      .boom img {
+        width: 60px;
+      }
+      .n1 { color: #0000ff; }
+      .n2 { color: #008200; }
+      .n3 { color: #ff0000; }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <h1 class="title">Chess <span class="nowrap">Minesweeper<img src="../packages/client/public/assets/icons/mine.svg" alt="" /></span></h1>
+      <p class="tagline">
+        Chess with <b>hidden mines</b> in the middle of the board. Step on one and it takes
+        out <b>everything around it</b>.
+      </p>
+      <div class="modes"><span>vs computer</span><span>2 players</span><span>online</span></div>
+    </div>
+
+    <div class="board">
+      <!-- rank 8 -->
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/bR.svg" alt="" /></div>
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/bN.svg" alt="" /></div>
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/bB.svg" alt="" /></div>
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/bQ.svg" alt="" /></div>
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/bK.svg" alt="" /></div>
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/bB.svg" alt="" /></div>
+      <!-- rank 7 -->
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/bP.svg" alt="" /></div>
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/bP.svg" alt="" /></div>
+      <div class="sq d n1">1</div>
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/bP.svg" alt="" /></div>
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/bP.svg" alt="" /></div>
+      <div class="sq l n1">1</div>
+      <!-- rank 6 -->
+      <div class="sq fog"></div>
+      <div class="sq l n2">2</div>
+      <div class="sq fog"></div>
+      <div class="sq fog"></div>
+      <div class="sq l n1">1</div>
+      <div class="sq fog"></div>
+      <!-- rank 5 -->
+      <div class="sq fog"></div>
+      <div class="sq fog"></div>
+      <div class="sq boom"><img src="../packages/client/public/assets/icons/mine.svg" alt="" /></div>
+      <div class="sq fog"></div>
+      <div class="sq fog"></div>
+      <div class="sq fog"></div>
+      <!-- rank 4 -->
+      <div class="sq fog"></div>
+      <div class="sq d n3">3</div>
+      <div class="sq fog"></div>
+      <div class="sq fog"></div>
+      <div class="sq d n1">1</div>
+      <div class="sq fog"></div>
+      <!-- rank 3 -->
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/wP.svg" alt="" /></div>
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/wN.svg" alt="" /></div>
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/wP.svg" alt="" /></div>
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/wP.svg" alt="" /></div>
+      <div class="sq d"><img src="../packages/client/public/assets/pieces/cburnett/wB.svg" alt="" /></div>
+      <div class="sq l"><img src="../packages/client/public/assets/pieces/cburnett/wP.svg" alt="" /></div>
+    </div>
+  </body>
+</html>

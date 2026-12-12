@@ -13,7 +13,7 @@ import { isTimeControl, type TimeControl } from './clock.js';
  * suya: si fuera solo un numero documentado, un cliente viejo contra un servidor nuevo no se
  * rechazaria, se rompería raro. Se sube cada vez que cambian `ClientMessage` o `ServerMessage`.
  */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 /** Parametro de la query donde viaja la version. */
 export const PROTOCOL_PARAM = 'v';
@@ -31,6 +31,41 @@ export const PROTOCOL_STALE_MESSAGE = 'Esta version del juego quedo vieja: recar
  * llena o no existe es informacion que le sirve para decidir que hacer.
  */
 export const RESUME_REFUSED_MESSAGE = 'La sala no existe o el asiento no es tuyo';
+
+/** `join` a un codigo que no existe. Es el unico caso en que se dice la verdad sobre la sala. */
+export const ROOM_NOT_FOUND_MESSAGE = 'No existe ninguna sala con ese codigo';
+export const NOT_IN_ROOM_MESSAGE = 'No estas sentado en ninguna sala';
+export const BAD_MESSAGE_MESSAGE = 'Mensaje mal formado';
+export const UNKNOWN_MESSAGE_MESSAGE = 'Mensaje desconocido';
+
+/**
+ * Motivos de error que el cliente sabe traducir. Es una lista y no solo una union para poder
+ * comprobar en ejecucion un codigo que llega por el cable: un servidor mas nuevo puede mandar
+ * uno que este cliente no conoce, y entonces se muestra `message` tal cual.
+ */
+export const ERROR_CODES = [
+  'protocol-stale',
+  'resume-refused',
+  'room-not-found',
+  'room-full',
+  'game-over',
+  'game-not-over',
+  'not-your-turn',
+  'not-seated',
+  'not-in-room',
+  'rival-gone',
+  'draw-already-offered',
+  'draw-cooldown',
+  'no-draw-offer',
+  'illegal-move',
+  'bad-message',
+  'unknown-message',
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const isErrorCode = (value: unknown): value is ErrorCode =>
+  typeof value === 'string' && (ERROR_CODES as readonly string[]).includes(value);
 
 /**
  * Si esa conexion habla nuestra misma version. Sin el parametro tampoco vale: un cliente que
@@ -102,7 +137,16 @@ export type ServerMessage =
    * maquinas no tienen por que coincidir.
    */
   | { t: 'clock'; left: Record<Color, number>; running: Color | null }
-  | { t: 'error'; message: string };
+  /**
+   * `message` sigue viajando escrito (en espanol) para los clientes que no conocen `code`.
+   * `code` es opcional en el tipo porque un servidor viejo no lo manda; `n` acompana a
+   * `draw-cooldown` con las jugadas que faltan.
+   */
+  | { t: 'error'; message: string; code?: ErrorCode; n?: number };
+
+/** Arma un mensaje de error con su codigo; `n` solo se incluye si hay. */
+export const errorMessage = (message: string, code: ErrorCode, n?: number): ServerMessage =>
+  n === undefined ? { t: 'error', message, code } : { t: 'error', message, code, n };
 
 /**
  * Codigos de cierre propios. `REFUSED` le dice al cliente que el servidor ya explico el

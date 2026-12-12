@@ -7,8 +7,8 @@
  * devuelven CLAVES en vez de texto: se traducen al pintar, y por eso cambiar de idioma a
  * mitad de partida refresca todo sin tocar el estado de la partida.
  *
- * Los textos que llegan del servidor (`{ t: 'error', message }`) no pasan por aqui: vienen
- * ya escritos y se muestran tal cual (`{ raw }`).
+ * Los errores del servidor se traducen por su `code` (claves `srv.*`, ver `serverError`).
+ * Solo un servidor viejo, que no manda codigo, llega como texto ya escrito (`{ raw }`).
  */
 
 export type Lang = 'es' | 'en';
@@ -186,6 +186,25 @@ const es = {
   // --- Errores del cliente ---
   'err.connect': 'No se pudo conectar con el servidor.',
   'err.badCode': '"{code}" no es un codigo de sala valido: son 6 caracteres.',
+
+  // --- Errores del servidor (uno por `ErrorCode` del protocolo) ---
+  'srv.protocol-stale': 'Esta version del juego quedo vieja: recarga la pagina.',
+  'srv.resume-refused': 'La sala no existe o el asiento no es tuyo',
+  'srv.room-not-found': 'No existe ninguna sala con ese codigo',
+  'srv.room-full': 'La sala ya esta completa',
+  'srv.game-over': 'La partida ya ha terminado',
+  'srv.game-not-over': 'La partida todavia no ha terminado',
+  'srv.not-your-turn': 'No es tu turno',
+  'srv.not-seated': 'No estas sentado en esta sala',
+  'srv.not-in-room': 'No estas sentado en ninguna sala',
+  'srv.rival-gone': 'Tu rival ya no esta en la sala',
+  'srv.draw-already-offered': 'Ya has ofrecido tablas',
+  'srv.draw-cooldown.one': 'Falta {n} jugada para volver a ofrecer tablas',
+  'srv.draw-cooldown.other': 'Faltan {n} jugadas para volver a ofrecer tablas',
+  'srv.no-draw-offer': 'No hay ninguna oferta de tablas que rechazar',
+  'srv.illegal-move': 'Movimiento invalido',
+  'srv.bad-message': 'Mensaje mal formado',
+  'srv.unknown-message': 'Mensaje desconocido',
 };
 
 export type Key = keyof typeof es;
@@ -340,6 +359,24 @@ const en: Record<Key, string> = {
 
   'err.connect': 'Could not connect to the server.',
   'err.badCode': '"{code}" is not a valid room code: it is 6 characters.',
+
+  'srv.protocol-stale': 'This version of the game is out of date: reload the page.',
+  'srv.resume-refused': 'The room does not exist or the seat is not yours',
+  'srv.room-not-found': 'No room exists with that code',
+  'srv.room-full': 'The room is already full',
+  'srv.game-over': 'The game is already over',
+  'srv.game-not-over': 'The game is not over yet',
+  'srv.not-your-turn': 'It is not your turn',
+  'srv.not-seated': 'You are not seated in this room',
+  'srv.not-in-room': 'You are not seated in any room',
+  'srv.rival-gone': 'Your opponent has left the room',
+  'srv.draw-already-offered': 'You have already offered a draw',
+  'srv.draw-cooldown.one': '{n} move left before you can offer a draw again',
+  'srv.draw-cooldown.other': '{n} moves left before you can offer a draw again',
+  'srv.no-draw-offer': 'There is no draw offer to decline',
+  'srv.illegal-move': 'Invalid move',
+  'srv.bad-message': 'Malformed message',
+  'srv.unknown-message': 'Unknown message',
 };
 
 const DICTIONARIES: Record<Lang, Record<Key, string>> = { es, en };

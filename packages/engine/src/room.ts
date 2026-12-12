@@ -12,7 +12,13 @@
 import { applyMove, canDeliverMate, createGame, toView } from './game.js';
 import { configFor } from './config.js';
 import { randomSeed } from './rng.js';
-import { RESUME_REFUSED_MESSAGE, type RoomSettings } from './protocol.js';
+import {
+  RESUME_REFUSED_MESSAGE,
+  errorMessage,
+  type ErrorCode,
+  type RoomSettings,
+  type ServerMessage,
+} from './protocol.js';
 import type { Color, GameEvent, GameState, Move, PlayerView } from './types.js';
 import {
   chargeMove,
@@ -74,7 +80,10 @@ export interface RoomState {
   lastActivity: number;
 }
 
-export type RoomError = { error: string };
+export type RoomError = { error: string; code: ErrorCode; n?: number };
+
+/** El mensaje de cable de un error de sala: lo comparten el servidor de LAN y el Worker. */
+export const roomErrorMessage = (e: RoomError): ServerMessage => errorMessage(e.error, e.code, e.n);
 
 export const isRoomError = <T>(r: T | RoomError): r is RoomError =>
   typeof r === 'object' && r !== null && 'error' in r;
@@ -138,7 +147,7 @@ export function takeSeat(
   const color: Color | undefined = room.seats[wanted]
     ? (['w', 'b'] as const).find((c) => !room.seats[c])
     : wanted;
-  if (color === undefined) return { error: 'La sala ya esta completa' };
+  if (color === undefined) return { error: 'La sala ya esta completa', code: 'room-full' };
 
   const seat: Seat = {
     color,
@@ -196,7 +205,7 @@ export function resumeSeat(room: RoomState, token: string, now = Date.now()): Se
   }
   // Mismo mensaje que una sala inexistente (ver RESUME_REFUSED_MESSAGE): quien prueba codigos
   // no puede distinguir la sala que no existe de la sala que si, con un token equivocado.
-  return { error: RESUME_REFUSED_MESSAGE };
+  return { error: RESUME_REFUSED_MESSAGE, code: 'resume-refused' };
 }
 
 /** Los dos asientos ocupados y conectados: es cuando puede correr el reloj. */
@@ -213,8 +222,8 @@ export function playMove(
   move: Move,
   now = Date.now(),
 ): { events: GameEvent[] } | RoomError {
-  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado' };
-  if (room.game.turn !== color) return { error: 'No es tu turno' };
+  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado', code: 'game-over' };
+  if (room.game.turn !== color) return { error: 'No es tu turno', code: 'not-your-turn' };
   // Antes de aplicar: despues ya hay una jugada en la historia y no se distinguiria.
   const firstMove = room.game.history.length === 0;
   try {
@@ -242,7 +251,7 @@ export function playMove(
     room.lastActivity = now;
     return { events: result.events };
   } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Movimiento invalido' };
+    return { error: err instanceof Error ? err.message : 'Movimiento invalido', code: 'illegal-move' };
   }
 }
 
@@ -276,11 +285,11 @@ export function requestRematch(
   now = Date.now(),
 ): { agreed: boolean } | RoomError {
   const seat = room.seats[color];
-  if (!seat) return { error: 'No estas sentado en esta sala' };
-  if (room.game.status === 'playing') return { error: 'La partida todavia no ha terminado' };
+  if (!seat) return { error: 'No estas sentado en esta sala', code: 'not-seated' };
+  if (room.game.status === 'playing') return { error: 'La partida todavia no ha terminado', code: 'game-not-over' };
 
   const rival = room.seats[opponentOf(color)];
-  if (!rival) return { error: 'Tu rival ya no esta en la sala' };
+  if (!rival) return { error: 'Tu rival ya no esta en la sala', code: 'rival-gone' };
 
   seat.wantsRematch = true;
   room.lastActivity = now;
@@ -304,21 +313,23 @@ export function offerDraw(
   now = Date.now(),
 ): { agreed: boolean; events: GameEvent[] } | RoomError {
   const seat = room.seats[color];
-  if (!seat) return { error: 'No estas sentado en esta sala' };
-  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado' };
+  if (!seat) return { error: 'No estas sentado en esta sala', code: 'not-seated' };
+  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado', code: 'game-over' };
 
   const rival = room.seats[opponentOf(color)];
-  if (!rival) return { error: 'Tu rival ya no esta en la sala' };
+  if (!rival) return { error: 'Tu rival ya no esta en la sala', code: 'rival-gone' };
   // Con una oferta del rival en pie, esto es ACEPTAR, no ofrecer. Y aceptar no se limita: la
   // espera existe para no acosar con ofertas, no para impedir estar de acuerdo. Poniendole
   // las mismas guardas, quien acabara de recibir un "no" no podria decir que si al de
   // enfrente, que es justo el momento en que los dos ya se pusieron de acuerdo.
   if (!rival.offersDraw) {
-    if (seat.offersDraw) return { error: 'Ya has ofrecido tablas' };
+    if (seat.offersDraw) return { error: 'Ya has ofrecido tablas', code: 'draw-already-offered' };
     const left = drawMovesLeft(room, color);
     if (left > 0) {
       return {
         error: `Faltan ${left} ${left === 1 ? 'jugada' : 'jugadas'} para volver a ofrecer tablas`,
+        code: 'draw-cooldown',
+        n: left,
       };
     }
   }
@@ -353,11 +364,11 @@ export function declineDraw(
   now = Date.now(),
 ): { declined: boolean } | RoomError {
   const seat = room.seats[color];
-  if (!seat) return { error: 'No estas sentado en esta sala' };
-  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado' };
+  if (!seat) return { error: 'No estas sentado en esta sala', code: 'not-seated' };
+  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado', code: 'game-over' };
 
   const rival = room.seats[opponentOf(color)];
-  if (!rival?.offersDraw) return { error: 'No hay ninguna oferta de tablas que rechazar' };
+  if (!rival?.offersDraw) return { error: 'No hay ninguna oferta de tablas que rechazar', code: 'no-draw-offer' };
 
   rival.offersDraw = false;
   // Quien se lleva el no tiene que dejar pasar unas cuantas jugadas antes de insistir.
@@ -440,8 +451,8 @@ export function leaveRoom(
   color: Color,
   now = Date.now(),
 ): { events: GameEvent[] } | RoomError {
-  if (!room.seats[color]) return { error: 'No estas sentado en esta sala' };
-  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado' };
+  if (!room.seats[color]) return { error: 'No estas sentado en esta sala', code: 'not-seated' };
+  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado', code: 'game-over' };
 
   const events = room.seats[opponentOf(color)] ? endByAbandon(room, color, now) : [];
   // En los dos casos el asiento queda libre: quien se va deja de ocupar sitio. Si no lo

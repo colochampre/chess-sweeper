@@ -154,6 +154,22 @@ Un `socket.destroy()` a secas no deja al cliente ni un motivo: se queda en "Cone
   documentaba el riesgo antes de que se cerrara). `join` si sigue explicando su rechazo: ahi
   el codigo lo escribe una persona a mano, y saber si la sala esta llena o no existe es
   informacion que le sirve para decidir que hacer.
+- **AC-907** Todo `error` que mandan los dos transportes lleva un `code` estable
+  (`ErrorCode`, en `@cm/engine/protocol`), y `draw-cooldown` suma `n` con las jugadas que
+  faltan. El cliente traduce por el codigo, no por el texto: el cliente tiene dos idiomas y
+  el servidor escribe en uno. Comparar el texto en espanol funcionaria hasta el dia en que
+  alguien corrija una tilde en el servidor, y ningun test lo diria.
+  `message` sigue viajando igual que antes, en espanol: si el codigo falta (servidor viejo) o
+  el cliente no lo conoce (servidor mas nuevo), se muestra el texto tal cual. Que un codigo
+  nuevo no tenga traduccion lo detecta el compilador, no un jugador.
+  Los movimientos rechazados comparten un solo codigo, `illegal-move`, y el cliente muestra
+  el texto generico. El detalle de `applyMove` ("no hay pieza en e2", "movimiento ilegal")
+  sigue en `message`, pero la interfaz solo deja mover piezas propias a casillas legales en
+  tu turno: a ese rechazo solo llega un cliente que no es este, y no hay jugador al que el
+  detalle le sirva.
+  Cambia `ServerMessage`, asi que `PROTOCOL_VERSION` pasa a 8 aunque el cambio no rompa a
+  nadie: AC-504 no distingue cambios compatibles y es a proposito. La huella de la 7 ya
+  publicada no se toca.
 
 ## FR-10 · Politica de reconexion del cliente
 

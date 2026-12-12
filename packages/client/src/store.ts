@@ -23,6 +23,7 @@ import {
   type Square,
   type ConnectIntent,
 } from '@cm/engine';
+import { serverError } from './serverError.js';
 import { playEvents, type AnimApi } from './anim/eventPlayer.js';
 import { renderLayer, type RenderPiece } from './boardScene.js';
 import type { Mode } from './menuOptions.js';
@@ -375,8 +376,8 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           tryingSeatFallback = false;
           clearSeat();
         }
-        // El texto del servidor ya viene escrito: se muestra tal cual, sin traducir.
-        set({ error: { raw: message.message } });
+        // Con codigo se traduce; sin el (servidor viejo) se muestra el texto tal cual.
+        set({ error: serverError(message.message, message.code, message.n) });
         break;
       }
     }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { centralSquareCount } from '@cm/engine';
 import { useGame } from '../store.js';
+import { useT } from '../lang.js';
 
 /**
  * Panel de pruebas de balance. Cada cambio reinicia la partida con la configuracion
@@ -9,6 +10,7 @@ import { useGame } from '../store.js';
  */
 export function BalancePanel() {
   const s = useGame();
+  const { t } = useT();
   const view = s.view;
   const [seedInput, setSeedInput] = useState(String(s.seed ?? 0));
 
@@ -20,10 +22,10 @@ export function BalancePanel() {
 
   return (
     <div className="panel balance">
-      <h3>Panel de balance</h3>
+      <h3>{t('balance.title')}</h3>
 
       <label>
-        Tamano del tablero: {c.files}x{c.ranks}
+        {t('balance.size', { files: c.files, ranks: c.ranks })}
         <input
           type="range"
           min={6}
@@ -37,7 +39,11 @@ export function BalancePanel() {
       </label>
 
       <label>
-        Minas: {c.mineCount} de {maxMines} ({Math.round((c.mineCount / maxMines) * 100)}%)
+        {t('balance.mines', {
+          count: c.mineCount,
+          max: maxMines,
+          pct: Math.round((c.mineCount / maxMines) * 100),
+        })}
         <input
           type="range"
           min={0}
@@ -48,7 +54,7 @@ export function BalancePanel() {
       </label>
 
       <label>
-        Filas con minas: {c.mineRows}
+        {t('balance.rows', { rows: c.mineRows })}
         <input
           type="range"
           min={0}
@@ -59,8 +65,7 @@ export function BalancePanel() {
       </label>
 
       <label>
-        Radio de explosion: {c.explosionRadius} ({c.explosionRadius * 2 + 1}x
-        {c.explosionRadius * 2 + 1})
+        {t('balance.radius', { radius: c.explosionRadius, side: c.explosionRadius * 2 + 1 })}
         <input
           type="range"
           min={0}
@@ -76,7 +81,7 @@ export function BalancePanel() {
           checked={c.chainExplosions}
           onChange={(e) => s.restart({ chainExplosions: e.target.checked })}
         />
-        Explosiones en cadena
+        {t('balance.chain')}
       </label>
 
       <label className="check-row">
@@ -85,7 +90,7 @@ export function BalancePanel() {
           checked={c.revealOnTransit}
           onChange={(e) => s.restart({ revealOnTransit: e.target.checked })}
         />
-        Revelar casillas de paso
+        {t('balance.transit')}
       </label>
 
       <label className="check-row">
@@ -94,19 +99,19 @@ export function BalancePanel() {
           checked={c.kingImmuneToMines}
           onChange={(e) => s.restart({ kingImmuneToMines: e.target.checked })}
         />
-        Rey inmune a las minas
+        {t('balance.kingImmune')}
       </label>
 
       <label>
-        Semilla
+        {t('balance.seed')}
         <div className="seed-row">
           <input value={seedInput} onChange={(e) => setSeedInput(e.target.value)} />
-          <button onClick={() => s.restart(undefined, Number(seedInput) || 0)}>Aplicar</button>
+          <button onClick={() => s.restart(undefined, Number(seedInput) || 0)}>{t('balance.apply')}</button>
         </div>
       </label>
 
       <p className="hint">
-        Para medir de verdad, usa el simulador headless: <code>npm run balance</code>.
+        {t('balance.hint')} <code>npm run balance</code>.
       </p>
     </div>
   );

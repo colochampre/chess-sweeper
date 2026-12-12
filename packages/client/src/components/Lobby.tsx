@@ -1,4 +1,5 @@
 import { useGame } from '../store.js';
+import { useT } from '../lang.js';
 import { previewScene } from '../boardScene.js';
 import { BoardView } from './BoardView.js';
 import { TableView, openingSides } from './Table.js';
@@ -10,6 +11,7 @@ import { TableView, openingSides } from './Table.js';
  */
 export function Lobby() {
   const s = useGame();
+  const { t } = useT();
   const scene = previewScene(s.difficulty);
   const sides = openingSides(s.timeControl, s.humanColor);
 
@@ -20,16 +22,16 @@ export function Lobby() {
           <BoardView scene={scene} />
         </TableView>
         <p className="stage-caption">
-          Las minas se reparten al crear la sala. Ni vos ni tu rival sabeis donde estan.
+          {t('lobby.caption')}
         </p>
       </div>
 
       <div className="rail">
         {s.error ? (
           <>
-            <div className="panel error">{s.error}</div>
+            <div className="panel error">{t(s.error)}</div>
             <button className="primary" onClick={s.backToMenu}>
-              Volver al menu
+              {t('lobby.backToMenu')}
             </button>
           </>
         ) : (
@@ -38,29 +40,27 @@ export function Lobby() {
                 nada, y ensenarlo invitaria a compartirlo, que es la otra manera de jugar. */}
             {s.online.searching ? (
               <div className="panel room-code searching">
-                <span className="label">Buscando rival</span>
+                <span className="label">{t('lobby.searching')}</span>
                 <strong>···</strong>
-                <small>
-                  Te sentamos con el primero que pida una partida como esta.
-                </small>
+                <small>{t('lobby.searchingHint')}</small>
               </div>
             ) : (
               <div className="panel room-code">
-                <span className="label">Codigo de sala</span>
+                <span className="label">{t('lobby.roomCode')}</span>
                 <strong>{s.online.code ?? '······'}</strong>
                 <small>
                   {s.online.code
-                    ? 'Pasaselo a tu rival para que se una desde el menu.'
+                    ? t('lobby.shareHint')
                     : s.online.connected
-                      ? 'Conectado. Pidiendo la sala…'
-                      : 'Conectando con el servidor…'}
+                      ? t('lobby.requesting')
+                      : t('lobby.connecting')}
                 </small>
               </div>
             )}
             {/* Cancelar vuelve al menu y quita la entrada de la cola en el mismo momento,
                 no cuando caduque nada (AC-301 y AC-502 de 005). */}
             <button className="ghost" onClick={s.backToMenu}>
-              {s.online.searching ? 'Dejar de buscar' : 'Cancelar'}
+              {t(s.online.searching ? 'lobby.stopSearching' : 'lobby.cancel')}
             </button>
           </>
         )}

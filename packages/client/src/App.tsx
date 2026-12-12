@@ -4,6 +4,8 @@ import { Hud } from './components/Hud.js';
 import { Menu } from './components/Menu.js';
 import { Lobby } from './components/Lobby.js';
 import { BalancePanel } from './components/BalancePanel.js';
+import { LangToggle } from './components/LangToggle.js';
+import { useT } from './lang.js';
 import { MINE_SRC } from './theme.js';
 import { useGame } from './store.js';
 
@@ -15,6 +17,13 @@ import { useGame } from './store.js';
 export function App() {
   const screen = useGame((s) => s.screen);
   const toggleBalancePanel = useGame((s) => s.toggleBalancePanel);
+  const { t } = useT();
+  const title = t('app.title');
+
+  // La pestana del navegador sigue al idioma, igual que la cabecera.
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -30,7 +39,8 @@ export function App() {
     <div className="app">
       <header className="app-head">
         <img src={MINE_SRC} alt="" className="logo" />
-        <h1>Chess Minesweeper</h1>
+        <h1>{title}</h1>
+        <LangToggle />
       </header>
       {screen === 'menu' ? <Menu /> : screen === 'lobby' ? <Lobby /> : <Game />}
     </div>
@@ -38,13 +48,14 @@ export function App() {
 }
 
 function Game() {
+  const { t } = useT();
   return (
     <div className="app-body">
       <div className="stage">
         <Table />
         {/* Mismo sitio que la ayuda del menu: lo que se cuenta del tablero va bajo el
             tablero. Estaba al final del HUD, que es la columna de al lado. */}
-        <p className="stage-caption">Clic derecho: poner o quitar una bandera roja.</p>
+        <p className="stage-caption">{t('app.caption')}</p>
       </div>
       <div className="rail">
         <Hud />

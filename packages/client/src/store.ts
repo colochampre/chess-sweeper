@@ -42,6 +42,7 @@ import {
   soundEnabled,
 } from './sfx.js';
 import { ANIM } from './theme.js';
+import type { Text } from './i18n.js';
 
 export type { Mode };
 export type Screen = 'menu' | 'lobby' | 'game';
@@ -131,7 +132,11 @@ interface AppState {
   flipEachTurn: boolean;
   showBalance: boolean;
   soundOn: boolean;
-  error: string | null;
+  /**
+   * Lo ultimo que fallo. Es un `Text` y no una cadena: los errores del cliente se guardan
+   * como clave y se traducen al pintar, asi que cambiar de idioma tambien los cambia.
+   */
+  error: Text | null;
   /** Salir de una partida online en curso la cede: se pregunta antes. */
   confirmingLeave: boolean;
 
@@ -370,7 +375,8 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           tryingSeatFallback = false;
           clearSeat();
         }
-        set({ error: message.message });
+        // El texto del servidor ya viene escrito: se muestra tal cual, sin traducir.
+        set({ error: { raw: message.message } });
         break;
       }
     }
@@ -388,7 +394,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           // rechazado, parametros invalidos, servidor caido) el cliente se quedaria mirando
           // un "Conectando..." eterno.
           if (!willRetry && !deliberate && s.error === null) {
-            set({ error: 'No se pudo conectar con el servidor.' });
+            set({ error: { key: 'err.connect' } });
           }
         },
       });
@@ -542,7 +548,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
       // no tendria por donde contestar y el usuario se quedaria esperando sin motivo.
       const clean = normalizeRoomCode(code);
       if (!isValidRoomCode(clean)) {
-        set({ error: `"${clean}" no es un codigo de sala valido: son 6 caracteres.` });
+        set({ error: { key: 'err.badCode', params: { code: clean } } });
         return;
       }
       set({ screen: 'lobby', mode: 'online', error: null });
@@ -681,7 +687,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         result = applyMove(engine, move);
       } catch (err) {
         set({
-          error: err instanceof Error ? err.message : String(err),
+          error: { raw: err instanceof Error ? err.message : String(err) },
           selected: null,
           targets: [],
         });

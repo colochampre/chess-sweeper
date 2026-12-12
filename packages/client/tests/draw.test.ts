@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { drawButton } from '../src/online.js';
+import { translate } from '../src/i18n.js';
 
 describe('FR-13 ofrecer tablas', () => {
   const state = (over: Partial<Parameters<typeof drawButton>[0]> = {}) => ({
@@ -21,7 +22,8 @@ describe('FR-13 ofrecer tablas', () => {
   const offer = (over: Partial<Parameters<typeof drawButton>[0]> = {}) => {
     const button = drawButton(state(over));
     if (button === null) throw new Error('se esperaba un boton, no null');
-    return button;
+    // El boton devuelve una clave, no texto: aqui se comprueba lo que se lee en espanol.
+    return { ...button, label: translate('es', button.label) };
   };
 
   it('AC-1312: fuera de online no hay boton, porque no hay con quien acordar', () => {

@@ -1,4 +1,5 @@
 import type { Difficulty, TimeControl } from '@cm/engine';
+import type { Key } from './i18n.js';
 
 export type Mode = 'hotseat' | 'bot' | 'online';
 
@@ -12,14 +13,24 @@ export type Mode = 'hotseat' | 'bot' | 'online';
  */
 export interface Option<T> {
   value: T;
+  /** Clave de texto: se traduce al pintar, para que la lista no dependa del idioma. */
+  label: Key;
+  hint?: Key;
+}
+
+/**
+ * Las opciones de tiempo no se traducen a proposito: "5m" y "1h" se escriben igual en los dos
+ * idiomas, asi que no hay clave que mantener.
+ */
+export interface LiteralOption<T> {
+  value: T;
   label: string;
-  hint?: string;
 }
 
 export const MODES: Option<Mode>[] = [
-  { value: 'online', label: 'Online', hint: 'Crea una sala o entra con un codigo' },
-  { value: 'bot', label: 'Contra la maquina', hint: 'Elige la fuerza del rival' },
-  { value: 'hotseat', label: 'Dos jugadores', hint: 'Mismo dispositivo, el tablero gira en cada turno' },
+  { value: 'online', label: 'mode.online', hint: 'mode.online.hint' },
+  { value: 'bot', label: 'mode.bot', hint: 'mode.bot.hint' },
+  { value: 'hotseat', label: 'mode.hotseat', hint: 'mode.hotseat.hint' },
 ];
 
 /**
@@ -35,7 +46,7 @@ export const MODES: Option<Mode>[] = [
  * Que el menu proponga 10+0 no cambia lo que asume el servidor: un `create` sin control de
  * tiempo sigue creando una sala sin reloj (AC-403, y AC-1401 de 003).
  */
-export const TIME_OPTIONS: Option<TimeControl>[] = [
+export const TIME_OPTIONS: LiteralOption<TimeControl>[] = [
   { value: '5+0', label: '5m' },
   { value: '10+0', label: '10m' },
   { value: '15+0', label: '15m' },
@@ -48,9 +59,9 @@ export const TIME_OPTIONS: Option<TimeControl>[] = [
  * (AC-106). Un porcentaje al lado de eso dice dos veces lo mismo, y peor.
  */
 export const DIFFICULTIES: Option<Difficulty>[] = [
-  { value: 'easy', label: 'Facil' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'hard', label: 'Dificil' },
+  { value: 'easy', label: 'difficulty.easy' },
+  { value: 'normal', label: 'difficulty.normal' },
+  { value: 'hard', label: 'difficulty.hard' },
 ];
 
 export const DEFAULT_MODE: Mode = 'online';

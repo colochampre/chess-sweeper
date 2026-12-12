@@ -115,6 +115,35 @@ button.danger:hover:not(:disabled) {
   font-size: 1.5rem;
   letter-spacing: -0.02em;
 }
+/* Selector de idioma: al extremo derecho de la cabecera, redondo, con la bandera del idioma actual. */
+.lang-toggle {
+  margin-left: auto;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1px solid #56524d;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+}
+.lang-toggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lang-toggle:hover {
+  transform: scale(1.1);
+  border-color: var(--accent-hi);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+.lang-toggle:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
 .app-body h2 {
   font-size: 0.72rem;
   text-transform: uppercase;

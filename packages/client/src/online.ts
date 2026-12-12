@@ -10,6 +10,7 @@ import {
 } from '@cm/engine';
 // Solo el tipo: se borra al compilar, asi que no crea un ciclo con `store.ts`.
 import type { Mode } from './store.js';
+import type { Text } from './i18n.js';
 
 const SEAT_KEY = 'cm-online-seat';
 
@@ -187,7 +188,8 @@ export class OnlineClient {
 
 /** Lo que el boton de tablas ofrece hacer ahora mismo. */
 export interface DrawButton {
-  label: string;
+  /** Se traduce al pintar: asi el boton cambia de idioma sin recalcular la decision. */
+  label: Text;
   /**
    * `arm` deja la oferta preparada para viajar con la jugada; `disarm` la cancela antes de
    * mover. `offer` la manda suelta y `accept` contesta a la del rival.
@@ -218,26 +220,29 @@ export function drawButton(offer: {
   if (offer.mode !== 'online' || offer.status !== 'playing') return null;
   // Aceptar es una respuesta, no una oferta: no espera a ninguna jugada. Y deber jugadas
   // antes de volver a ofrecer no impide decir que si: son cosas distintas.
-  if (offer.theirs) return { label: 'Aceptar tablas', action: 'accept', disabled: false };
-  if (offer.mine) return { label: 'Tablas ofrecidas', action: 'offer', disabled: true };
+  if (offer.theirs) return { label: { key: 'draw.accept' }, action: 'accept', disabled: false };
+  if (offer.mine) return { label: { key: 'draw.offered' }, action: 'offer', disabled: true };
   // Armada, el boton dice lo que hace al pulsarlo, no en que estado esta: para eso ya se
   // pinta como accion principal. "Tablas con tu jugada" era un hecho en un sitio donde hay
   // que decidir, y no se distingue de un boton que informa.
   if (offer.armed) {
-    return { label: 'Cancelar la oferta', action: 'disarm', disabled: false };
+    return { label: { key: 'draw.cancel' }, action: 'disarm', disabled: false };
   }
   // Un boton que se apaga sin explicarse no se distingue de uno roto: dice lo que falta.
   if (offer.movesLeft > 0) {
-    const unit = offer.movesLeft === 1 ? 'jugada' : 'jugadas';
-    return { label: `Tablas en ${offer.movesLeft} ${unit}`, action: 'offer', disabled: true };
+    return {
+      label: { plural: 'draw.wait', n: offer.movesLeft },
+      action: 'offer',
+      disabled: true,
+    };
   }
   // Secuencia FIDE: mover, ofrecer, apretar el reloj. En tu turno la oferta espera a tu
   // jugada para caer en el tiempo del rival (AC-1413); fuera de turno se manda suelta,
   // que FIDE tambien permite.
   if (offer.yourTurn) {
-    return { label: 'Ofrecer tablas al mover', action: 'arm', disabled: false };
+    return { label: { key: 'draw.offerOnMove' }, action: 'arm', disabled: false };
   }
-  return { label: 'Ofrecer tablas', action: 'offer', disabled: false };
+  return { label: { key: 'draw.offer' }, action: 'offer', disabled: false };
 }
 
 /** Lo ultimo que dijo el servidor del reloj, y cuando lo dijo. */

@@ -12,12 +12,12 @@ Los criterios detallados viven en `specs/006-modos-de-juego/spec.md` (convencion
 - Supuestos: campos distintos por jugador; carrera tambien por emparejamiento; revancha pulsando Listo.
 
 ## Tasks
-- [ ] T1 (S2, inline) Ajedrez en motor, protocolo, transportes y maquina
-- [ ] T2 (S3, inline) Motor del buscaminas
-- [ ] T3 (S5, inline, riesgo: contrato y concurrencia) Sala de carrera y transportes
-- [ ] T4 (S1 S2, inline) Selector de juego y ajedrez en la interfaz
-- [ ] T5 (S3 S4 S5, inline) Buscaminas en la interfaz: individual y carrera
-- [ ] T6 (inline) Documentacion y comprobacion en navegador
+- [x] T1 (S2, inline) Ajedrez en motor, protocolo, transportes y maquina · 16773dd, 6fe9b15
+- [x] T2 (S3, inline) Motor del buscaminas · 265e5af
+- [x] T3 (S5, inline, riesgo: contrato y concurrencia) Sala de carrera y transportes · 16773dd
+- [x] T4 (S1 S2, inline) Selector de juego y ajedrez en la interfaz · 9a50e78
+- [x] T5 (S3 S4 S5, inline) Buscaminas en la interfaz: individual y carrera · 9a50e78
+- [x] T6 (inline) Documentacion y comprobacion en navegador · b146cdc
 
 ## Log
 ### L1 · Pedido original
@@ -31,3 +31,9 @@ Los criterios detallados viven en `specs/006-modos-de-juego/spec.md` (convencion
 
 ### L2 · 2026-12-22
 `main` local estaba en el PR #16 y se adelanto hasta el #27 antes de ramificar. RDD desactivado (global).
+
+### L3 · 2026-12-22
+329 tests y typecheck de los cinco paquetes en verde. En Chrome: los tres juegos, carrera con dos
+navegadores contra el servidor de LAN y contra `wrangler dev` (ganar, perder, empate, recarga,
+abandono), coronacion, bandera con el dedo y ancho de movil. Pendiente: verificacion independiente
+de T3 (contrato y concurrencia).

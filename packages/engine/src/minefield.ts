@@ -1,7 +1,7 @@
 import { neighbours, squareCount, sqOf } from './board.js';
 import { mineRowRange } from './config.js';
 import type { Rng } from './rng.js';
-import type { GameConfig, Square } from './types.js';
+import type { BoardSize, GameConfig, Square } from './types.js';
 
 /** FR-2: casillas candidatas a contener mina (solo las filas centrales). */
 export function centralSquares(c: GameConfig): Square[] {
@@ -30,7 +30,7 @@ export function placeMines(c: GameConfig, rng: Rng): boolean[] {
 }
 
 /** Numero de minas vecinas por casilla. Se recalcula tras cada cadena de explosiones. */
-export function computeAdjacency(mines: boolean[], c: GameConfig): number[] {
+export function computeAdjacency(mines: boolean[], c: BoardSize): number[] {
   const adjacency = new Array<number>(mines.length).fill(0);
   for (let sq = 0; sq < mines.length; sq++) {
     let n = 0;

@@ -1,11 +1,11 @@
-import type { Color, GameConfig, Piece, PieceType, Square } from './types.js';
+import type { BoardSize, Color, GameConfig, Piece, PieceType, Square } from './types.js';
 
 export const fileOf = (sq: Square, files: number): number => sq % files;
 export const rankOf = (sq: Square, files: number): number => Math.floor(sq / files);
 export const sqOf = (file: number, rank: number, files: number): Square => rank * files + file;
 export const squareCount = (c: GameConfig): number => c.files * c.ranks;
 
-export function inBounds(file: number, rank: number, c: GameConfig): boolean {
+export function inBounds(file: number, rank: number, c: BoardSize): boolean {
   return file >= 0 && file < c.files && rank >= 0 && rank < c.ranks;
 }
 
@@ -16,7 +16,7 @@ const NEIGHBOUR_DELTAS: readonly [number, number][] = [
 ];
 
 /** Las hasta 8 casillas contiguas (el vecindario del Buscaminas). */
-export function neighbours(sq: Square, c: GameConfig): Square[] {
+export function neighbours(sq: Square, c: BoardSize): Square[] {
   const f = fileOf(sq, c.files);
   const r = rankOf(sq, c.files);
   const out: Square[] = [];

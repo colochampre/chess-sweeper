@@ -13,6 +13,7 @@ export * from './explosion.js';
 export * from './game.js';
 export * from './protocol.js';
 export * from './room.js';
+export * from './sweeper.js';
 export * from './origin.js';
 export * from './clock.js';
 export * from './abuse.js';

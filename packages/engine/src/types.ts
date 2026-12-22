@@ -14,7 +14,16 @@ export interface Piece {
   readonly hasMoved: boolean;
 }
 
+/** Los dos juegos que comparten las reglas del ajedrez: con minas y sin ellas. */
+export type ChessGame = 'mined' | 'chess';
+
 export type Difficulty = 'easy' | 'normal' | 'hard';
+
+/** Medidas de un tablero cualquiera: lo comparten el ajedrez y el buscaminas. */
+export interface BoardSize {
+  files: number;
+  ranks: number;
+}
 
 export interface GameConfig {
   files: number;

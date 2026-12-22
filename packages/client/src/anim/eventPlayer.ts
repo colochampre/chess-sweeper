@@ -1,7 +1,7 @@
 import type { Color, GameConfig, GameEvent, GameStatus, PieceType, Square } from '@cm/engine';
 import { cellTransform, toCell } from '../coords.js';
 import { ANIM } from '../theme.js';
-import { playCapture, playExplosion, playHop, playPath } from '../sfx.js';
+import { playCapture, playExplosion, playHop, playPath, playReveal } from '../sfx.js';
 import { pieceElement } from './pieceRefs.js';
 
 /** Lo que el reproductor necesita del store para ir mostrando el movimiento. */
@@ -118,6 +118,8 @@ export async function playEvents(events: GameEvent[], api: AnimApi): Promise<voi
         api.setBlasts([]);
         break;
       case 'reveal':
+        // Tras una explosion ya sono ella (AC-604 de 006).
+        if (!events.some((e) => e.type === 'explosion')) playReveal(ev.cells.length);
         api.reveal(ev.cells);
         if (!hidden()) await sleep(ANIM.reveal);
         break;

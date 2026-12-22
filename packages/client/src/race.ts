@@ -79,3 +79,7 @@ export function sideNote(side: RaceSideView, phase: RacePhase): Key | null {
   if (phase === 'lobby' || phase === 'over') return side.ready ? 'race.side.ready' : null;
   return side.board.status === 'lost' ? 'race.side.exploded' : null;
 }
+
+/** Casillas destapadas entre dos tableros seguidos. Un tablero nuevo tiene menos, y son cero. */
+export const openedCells = (before: string, now: string): number =>
+  Math.max(0, now.replace(/\D/g, '').length - before.replace(/\D/g, '').length);

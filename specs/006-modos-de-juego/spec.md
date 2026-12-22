@@ -77,3 +77,13 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-514** En un telefono se ve un tablero cada vez, el propio. El del rival se puede consultar
   cuando el tuyo ya no se juega: porque explotaste o porque la carrera termino. La revancha
   devuelve al propio.
+
+## FR-6 · Sonido al destapar
+
+- **AC-601** Destapar suena con un solo beep, sean una casilla o muchas. Cuantas mas se destapan, mas
+  fuerte, hasta un tope.
+- **AC-602** Una bandera no suena, ni un clic sin efecto. Al pisar una mina suena solo la explosion,
+  y al ganar, solo la victoria.
+- **AC-603** En la carrera suena lo que destapas vos, no lo que destapa el rival.
+- **AC-604** En el ajedrez minado suena al despejarse la niebla, salvo si la jugada hizo explotar una
+  mina. El ajedrez normal no tiene niebla y no suena.

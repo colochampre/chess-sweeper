@@ -26,7 +26,7 @@ abajo contase 003 de menos durante meses, dejandose fuera `origin.test.ts` y
 | [003-online](003-online/spec.md) | Salas, autoridad, reconexion, parametros de conexion, Durable Objects, origenes, transporte, abandono, revancha, tablas, reloj | `@cm/engine` + `@cm/worker` + `@cm/server` | 134 |
 | [004-interfaz](004-interfaz/spec.md) | Tablero del menu, tablero sin estado, una accion primaria, lo que el menu propone, armazon comun, HUD, tiras de jugador, contador sin avance | `@cm/client` | 20 |
 | [005-emparejamiento](005-emparejamiento/spec.md) | La cola, emparejar se resuelve a crear o entrar, salir de la cola, entradas caducas | `@cm/engine` + `@cm/worker` + `@cm/server` | 11 |
-| [006-modos-de-juego](006-modos-de-juego/spec.md) | Elegir juego, ajedrez sin minas, buscaminas individual y carrera online | todos | 65 |
+| [006-modos-de-juego](006-modos-de-juego/spec.md) | Elegir juego, ajedrez sin minas, buscaminas individual, carrera online y sonido al destapar | todos | 71 |
 
 ## Como anadir una feature
 

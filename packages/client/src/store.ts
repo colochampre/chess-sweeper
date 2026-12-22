@@ -44,12 +44,13 @@ import {
   type ClockView,
   type SavedSeat,
 } from './online.js';
-import { canSweep, isRaceLive, type RaceInfo } from './race.js';
+import { canSweep, isRaceLive, openedCells, type RaceInfo } from './race.js';
 import {
   playDrawDecline,
   playDrawOffer,
   playExplosion,
   playOutcome,
+  playReveal,
   setSoundEnabled,
   soundEnabled,
 } from './sfx.js';
@@ -304,6 +305,10 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
   /** Solo suena lo que acaba de pasar: el estado llega entero en cada mensaje. */
   const soundRace = (before: RaceView | null, now: RaceView): void => {
     if (before === null) return;
+    if (now.you.board.status === 'playing') {
+      const opened = openedCells(before.you.board.cells, now.you.board.cells);
+      if (opened > 0) playReveal(opened);
+    }
     if (before.you.board.status !== 'lost' && now.you.board.status === 'lost') playExplosion();
     if (before.phase !== 'over' && now.outcome !== null) {
       playOutcome(now.outcome === 'won' ? 'win' : now.outcome === 'lost' ? 'loss' : 'draw');

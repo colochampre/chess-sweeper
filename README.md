@@ -7,7 +7,7 @@ vuela por los aires con todo lo que tenga alrededor, sea tuyo o del rival.
 Tambien se pueden jugar los dos originales por separado: el icono del titulo despliega los tres
 juegos.
 
-![estado](https://img.shields.io/badge/tests-334%20verdes-brightgreen)
+![estado](https://img.shields.io/badge/tests-340%20verdes-brightgreen)
 
 ## Como se juega
 

@@ -144,6 +144,20 @@ export function playHop(): void {
   if (ac !== null) hopAt(ac, 0);
 }
 
+/** Volumen del beep al destapar tantas casillas: crece con cada doble, y a las 64 llega al tope. */
+export const revealGain = (cells: number): number =>
+  cells <= 0 ? 0 : 0.07 + 0.15 * Math.min(1, Math.log2(cells) / 6);
+
+/** Se destapan casillas: un solo beep, sean una o cien. Lo que cambia es el volumen. */
+export function playReveal(cells: number): void {
+  const ac = audio();
+  const gain = revealGain(cells);
+  if (ac === null || gain === 0) return;
+  tone(ac, { from: 587, type: 'sine', duration: 0.11, gain });
+  // Una octava por encima, muy baja: le da el brillo de aviso de sistema sin volverlo aspero.
+  tone(ac, { from: 1174, type: 'sine', duration: 0.06, gain: gain * 0.25 });
+}
+
 export function playCapture(): void {
   const ac = audio();
   if (ac === null) return;

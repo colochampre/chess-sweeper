@@ -35,7 +35,8 @@ Es el mismo motor sin minas, no una segunda copia de las reglas.
   reparten al destaparla.
 - **AC-303** Destapar una casilla sin minas alrededor destapa a sus vecinas en cascada. Las que
   tienen bandera no se destapan, ni a mano ni en cascada.
-- **AC-304** Pulsar un numero con todas sus banderas puestas destapa el resto de sus vecinas. Si una
+- **AC-304** Destapar alrededor de un numero con todas sus banderas puestas destapa el resto de sus
+  vecinas. Si una
   bandera estaba mal, explota.
 - **AC-305** Se gana al destapar todas las casillas sin mina, y entonces las minas quedan marcadas.
   Se pierde al destapar una mina, y entonces se ven todas y las banderas equivocadas.
@@ -87,3 +88,20 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-603** En la carrera suena lo que destapas vos, no lo que destapa el rival.
 - **AC-604** En el ajedrez minado suena al despejarse la niebla, salvo si la jugada hizo explotar una
   mina. El ajedrez normal no tiene niebla y no suena.
+
+## FR-7 · Controles del buscaminas
+
+Los del buscaminas de Windows 7. Valen para el individual y para la carrera.
+
+- **AC-701** Con el dedo, un toque destapa y mantenerlo 220 ms pone o quita la bandera. Un toque en un
+  numero destapa alrededor.
+- **AC-702** Con el raton, el izquierdo destapa al soltar, en la casilla en que se suelte. El derecho
+  pone o quita la bandera al pulsar.
+- **AC-703** Destapar alrededor de un numero pide doble clic izquierdo o los dos botones a la vez. Un
+  clic suelto en un numero no hace nada.
+- **AC-704** La casilla bajo el raton se ilumina. Con los dos botones pulsados se iluminan las tapadas
+  de alrededor, menos las que llevan bandera, y se destapan al soltar.
+- **AC-705** Las flechas recorren el tablero, y la casilla activa se ilumina como con el raton encima.
+  Enter destapa y Shift+Enter, con cualquiera de los dos Shift, pone o quita la bandera.
+- **AC-706** En un numero, Shift+Enter equivale a los dos botones a la vez: ilumina las de alrededor
+  mientras se mantiene y las destapa al soltar.

@@ -12,12 +12,12 @@ Los criterios detallados viven en `specs/006-modos-de-juego/spec.md` (convencion
 - Supuestos: campos distintos por jugador; carrera tambien por emparejamiento; revancha pulsando Listo.
 
 ## Tasks
-- [x] T1 (S2, inline) Ajedrez en motor, protocolo, transportes y maquina · 16773dd, 6fe9b15
-- [x] T2 (S3, inline) Motor del buscaminas · 265e5af
-- [x] T3 (S5, inline, riesgo: contrato y concurrencia) Sala de carrera y transportes · 16773dd
-- [x] T4 (S1 S2, inline) Selector de juego y ajedrez en la interfaz · 9a50e78
-- [x] T5 (S3 S4 S5, inline) Buscaminas en la interfaz: individual y carrera · 9a50e78
-- [x] T6 (inline) Documentacion y comprobacion en navegador · b146cdc
+- [x] T1 (S2, inline) Ajedrez en motor, protocolo, transportes y maquina · 0c35697, 24c6a45
+- [x] T2 (S3, inline) Motor del buscaminas · 3ba5f59
+- [x] T3 (S5, inline, riesgo: contrato y concurrencia) Sala de carrera y transportes · 0c35697
+- [x] T4 (S1 S2, inline) Selector de juego y ajedrez en la interfaz · 80145da
+- [x] T5 (S3 S4 S5, inline) Buscaminas en la interfaz: individual y carrera · 80145da
+- [x] T6 (inline) Documentacion y comprobacion en navegador · 7a01a59
 
 ## Log
 ### L1 · Pedido original
@@ -43,3 +43,6 @@ Un bloqueo: el cliente no se reconectaba tras una caida en una carrera (`online.
 `seated`, no `race-seated`). RED en `reconnect.test.ts`, corregido, y la sonda del verificador pasa.
 331 tests en verde. Queda sabido: quien cierra la pestana en la sala de una carrera, antes de
 empezar, conserva el asiento.
+
+### L5 · 2026-12-22 · Entrega
+Tres PRs encadenados hacia `main`, en orden: `feat/buscaminas-motor`, `feat/salas-ajedrez-carrera`, `feat/modos-de-juego`.

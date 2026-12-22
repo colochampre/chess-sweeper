@@ -1,8 +1,10 @@
 import type { TimeControl } from './clock.js';
-import type { Color, Difficulty } from './types.js';
+import type { RaceSettings } from './protocol.js';
+import type { ChessGame, Color, Difficulty } from './types.js';
 
 /** Lo que hace falta para saber con quien se puede jugar. */
 export interface MatchCriteria {
+  game?: ChessGame;
   difficulty: Difficulty;
   boardSize: number;
   timeControl?: TimeControl;
@@ -21,8 +23,13 @@ export interface MatchCriteria {
  *
  * Sin control de tiempo es un ajuste mas y no la ausencia de uno, asi que se normaliza a
  * `none`: quien pide sin reloj empareja con quien pide sin reloj, y con nadie mas.
+ *
+ * El juego forma parte de la clave (AC-205 y AC-513 de 006). En ajedrez la dificultad no: es la
+ * cantidad de minas, y ahi no hay.
  */
-export function matchKey(criteria: MatchCriteria): string {
+export function matchKey(criteria: MatchCriteria | RaceSettings): string {
+  if (criteria.game === 'race') return `race:${criteria.level}`;
+  if (criteria.game === 'chess') return `chess:${criteria.timeControl ?? 'none'}`;
   return `${criteria.difficulty}:${criteria.timeControl ?? 'none'}:${criteria.boardSize}`;
 }
 

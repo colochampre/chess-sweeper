@@ -24,8 +24,10 @@ import {
   RESUME_REFUSED_MESSAGE,
   WS_PATH,
   absenceMsLeft,
+  createRace,
   createRoom,
   forfeitAbsent,
+  forfeitAbsentRace,
   generateRoomCode,
   matchKey,
   resolveMatch,
@@ -34,12 +36,17 @@ import {
   errorMessage,
   isRoomError,
   roomErrorMessage,
+  isRaceStale,
   isStale,
+  leaveRace,
   leaveRoom,
   markDisconnected,
+  markRaceDisconnected,
   opponentOf,
   parseIntent,
   playMove,
+  playRace,
+  raceViewFor,
   clockMsLeft,
   clockRunningFor,
   declineDraw,
@@ -48,13 +55,18 @@ import {
   forfeitTimeout,
   offerDraw,
   requestRematch,
+  resumeRaceSeat,
   resumeSeat,
+  setRaceReady,
+  takeRaceSeat,
   takeSeat,
   viewFor,
   type ClientMessage,
   type Color,
   type GameEvent,
   type QueueEntry,
+  type RaceRoom,
+  type RaceSeat,
   type RoomState,
   type Seat,
   type ServerMessage,
@@ -94,6 +106,8 @@ export interface RunningServer {
 export async function startServer(options: ServerOptions = {}): Promise<RunningServer> {
   const clientDist = options.clientDist ?? DEFAULT_DIST;
   const rooms = new Map<string, RoomState>();
+  /** Las carreras de buscaminas (006 FR-5). Aparte porque no comparten casi nada con las otras. */
+  const races = new Map<string, RaceRoom>();
   /**
    * La cola de emparejamiento: por cada combinacion de ajustes, la sala que esta esperando
    * rival (AC-103 de 005). La mantiene este pegamento y no la sala, que sigue sin saber que
@@ -115,6 +129,8 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
     alive: boolean;
   }
   const sessions = new Map<WebSocket, Session>();
+  /** Lo mismo para quien esta en una carrera: un socket esta en uno de los dos mapas. */
+  const racers = new Map<WebSocket, Omit<Session, 'room'> & { room: RaceRoom }>();
   /** Temporizador de bandera por sala; ver `scheduleFlag`. */
   const flagTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -249,17 +265,68 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
     }
   }
 
-  function seat(socket: WebSocket, room: RoomState, taken: Seat): void {
-    const { color, token, session } = taken;
-    const roomMembers = members.get(room.code) ?? new Map<Color, WebSocket>();
+  /** Pone el socket en su asiento y echa al que hubiera en el. */
+  function attach(socket: WebSocket, code: string, color: Color): void {
+    const roomMembers = members.get(code) ?? new Map<Color, WebSocket>();
     const previous = roomMembers.get(color);
     if (previous && previous !== socket) previous.close(CLOSE_REPLACED, 'Sesion reemplazada');
     roomMembers.set(color, socket);
-    members.set(room.code, roomMembers);
+    members.set(code, roomMembers);
+  }
+
+  function seat(socket: WebSocket, room: RoomState, taken: Seat): void {
+    const { color, token, session } = taken;
+    attach(socket, room.code, color);
     sessions.set(socket, { room, color, session, alive: true });
-    send(socket, { t: 'seated', code: room.code, color, token, view: viewFor(room, color) });
+    sendSeated(socket, room, color, token);
     broadcastPresence(room);
     clockChanged(room);
+  }
+
+  function sendSeated(socket: WebSocket, room: RoomState, color: Color, token: string): void {
+    send(socket, {
+      t: 'seated',
+      code: room.code,
+      color,
+      token,
+      game: room.settings.game ?? 'mined',
+      view: viewFor(room, color),
+    });
+  }
+
+  /** La carrera entera a cada uno, desde su lado. */
+  function broadcastRace(room: RaceRoom): void {
+    for (const color of ['w', 'b'] as const) {
+      const target = members.get(room.code)?.get(color);
+      if (target && room.seats[color]) send(target, { t: 'race', race: raceViewFor(room, color) });
+    }
+  }
+
+  function seatRacer(socket: WebSocket, room: RaceRoom, taken: RaceSeat): void {
+    const { color, token, session } = taken;
+    attach(socket, room.code, color);
+    racers.set(socket, { room, color, session, alive: true });
+    send(socket, { t: 'race-seated', code: room.code, token });
+    broadcastRace(room);
+  }
+
+  function onRaceMessage(socket: WebSocket, room: RaceRoom, color: Color, message: ClientMessage): void {
+    switch (message?.t) {
+      case 'ready':
+        if (setRaceReady(room, color, message.ready === true)) broadcastRace(room);
+        return;
+      case 'sweep':
+        // Una accion que no hace nada no es un error: pulsar una casilla que se acaba de abrir
+        // es lo normal con dos clics seguidos, y el tablero que el jugador ve ya es el bueno.
+        if (playRace(room, color, message.op, message.cell)) broadcastRace(room);
+        return;
+      case 'leave':
+        leaveRace(room, color);
+        broadcastRace(room);
+        return socket.close(1000, 'Salida voluntaria');
+      default:
+        return send(socket, errorMessage(UNKNOWN_MESSAGE_MESSAGE, 'unknown-message'));
+    }
   }
 
   const server = createServer(serveStatic);
@@ -307,6 +374,11 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
           // La entrada se descarta pase lo que pase: si la sala ya no admite a nadie no se
           // vuelve a ofrecer, y si admite es porque acaba de llenarse (AC-402).
           waiting.delete(key);
+          const race = races.get(outcome.code);
+          if (race !== undefined) {
+            const taken = takeRaceSeat(race);
+            if (!isRoomError(taken)) return seatRacer(ws, race, taken);
+          }
           const room = rooms.get(outcome.code);
           if (room !== undefined) {
             const taken = takeSeat(room);
@@ -317,14 +389,28 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
 
       if (intent.a === 'create' || intent.a === 'match') {
         let code = generateRoomCode();
-        while (rooms.has(code)) code = generateRoomCode();
+        while (rooms.has(code) || races.has(code)) code = generateRoomCode();
+        // Quien no encontro rival se queda esperando por sus ajustes.
+        if (intent.a === 'match') waiting.set(matchKey(intent), { code, since: Date.now() });
+        if (intent.game === 'race') {
+          const race = createRace(code, intent.level);
+          races.set(code, race);
+          const taken = takeRaceSeat(race);
+          if (isRoomError(taken)) return refuse(ws, roomErrorMessage(taken));
+          return seatRacer(ws, race, taken);
+        }
         const room = createRoom(code, intent);
         rooms.set(code, room);
         const taken = takeSeat(room);
         if (isRoomError(taken)) return refuse(ws, roomErrorMessage(taken));
-        // Quien no encontro rival se queda esperando por sus ajustes.
-        if (intent.a === 'match') waiting.set(matchKey(intent), { code, since: Date.now() });
         return seat(ws, room, taken);
+      }
+
+      const race = races.get(intent.code);
+      if (race !== undefined) {
+        const taken = intent.a === 'join' ? takeRaceSeat(race) : resumeRaceSeat(race, intent.token);
+        if (isRoomError(taken)) return refuse(ws, roomErrorMessage(taken));
+        return seatRacer(ws, race, taken);
       }
 
       const room = rooms.get(intent.code);
@@ -348,13 +434,14 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
 
   wss.on('connection', (socket) => {
     socket.on('pong', () => {
-      const current = sessions.get(socket);
+      const current = sessions.get(socket) ?? racers.get(socket);
       if (current) current.alive = true;
     });
 
     socket.on('message', (raw) => {
       const current = sessions.get(socket);
-      if (!current) return refuse(socket, errorMessage(NOT_IN_ROOM_MESSAGE, 'not-in-room'));
+      const racer = racers.get(socket);
+      if (!current && !racer) return refuse(socket, errorMessage(NOT_IN_ROOM_MESSAGE, 'not-in-room'));
 
       let message: ClientMessage;
       try {
@@ -362,6 +449,9 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
       } catch {
         return send(socket, errorMessage(BAD_MESSAGE_MESSAGE, 'bad-message'));
       }
+
+      if (racer) return onRaceMessage(socket, racer.room, racer.color, message);
+      if (!current) return;
 
       const { room, color } = current;
       switch (message?.t) {
@@ -421,13 +511,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
               session: seatOfColor?.session ?? '',
               alive: true,
             });
-            send(member, {
-              t: 'seated',
-              code: room.code,
-              color: c,
-              token: seatOfColor?.token ?? '',
-              view: viewFor(room, c),
-            });
+            sendSeated(member, room, c, seatOfColor?.token ?? '');
           }
           // Partida nueva: relojes a cero y bandera reprogramada (AC-1411).
           clockChanged(room);
@@ -461,12 +545,22 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         }
       }
       sessions.delete(socket);
+
+      const racer = racers.get(socket);
+      if (racer) {
+        const { room, color, session } = racer;
+        unqueue(room.code);
+        const roomMembers = members.get(room.code);
+        if (roomMembers?.get(color) === socket) roomMembers.delete(color);
+        if (markRaceDisconnected(room, color, session)) broadcastRace(room);
+      }
+      racers.delete(socket);
     });
   });
 
   // Conexiones muertas: sin esto, un cliente que desaparece sin cerrar deja al rival esperando.
   const heartbeat = setInterval(() => {
-    for (const [socket, current] of sessions) {
+    for (const [socket, current] of [...sessions, ...racers]) {
       if (!current.alive) {
         socket.terminate();
         continue;
@@ -494,6 +588,14 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         flagTimers.delete(code);
       }
     }
+    for (const [code, race] of races) {
+      if (forfeitAbsentRace(race)) broadcastRace(race);
+      if (isRaceStale(race)) {
+        races.delete(code);
+        members.delete(code);
+        unqueue(code);
+      }
+    }
   }, SWEEP_MS);
   sweep.unref();
 
@@ -510,7 +612,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
       clearInterval(sweep);
       for (const timer of flagTimers.values()) clearTimeout(timer);
       flagTimers.clear();
-      for (const socket of sessions.keys()) socket.terminate();
+      for (const socket of [...sessions.keys(), ...racers.keys()]) socket.terminate();
       await new Promise<void>((resolve) => wss.close(() => resolve()));
       await new Promise<void>((resolve) => (server as Server).close(() => resolve()));
     },

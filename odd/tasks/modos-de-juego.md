@@ -37,3 +37,9 @@ Los criterios detallados viven en `specs/006-modos-de-juego/spec.md` (convencion
 navegadores contra el servidor de LAN y contra `wrangler dev` (ganar, perder, empate, recarga,
 abandono), coronacion, bandera con el dedo y ancho de movil. Pendiente: verificacion independiente
 de T3 (contrato y concurrencia).
+
+### L4 · 2026-12-22 · Verificacion independiente
+Un bloqueo: el cliente no se reconectaba tras una caida en una carrera (`online.ts` solo contaba
+`seated`, no `race-seated`). RED en `reconnect.test.ts`, corregido, y la sonda del verificador pasa.
+331 tests en verde. Queda sabido: quien cierra la pestana en la sala de una carrera, antes de
+empezar, conserva el asiento.

@@ -106,9 +106,74 @@ button.danger:hover:not(:disabled) {
     (var(--stage-col) - min(var(--stage-col), var(--board-max), calc(100vh - var(--chrome)))) / 2
   );
 }
-.app-head .logo {
-  width: 40px;
+/* El icono del titulo es el selector de juego (FR-1 de 006). */
+.game-switch {
+  position: relative;
+}
+.game-switch-button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.3rem;
+}
+.game-switch-button img {
+  width: 36px;
+  height: 36px;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+}
+.game-switch-button .caret {
+  border: 5px solid transparent;
+  border-top-color: var(--muted);
+  border-bottom: 0;
+  transition: transform 0.15s;
+}
+.game-switch-button[aria-expanded='true'] .caret {
+  transform: rotate(180deg);
+}
+.game-switch-menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.35rem;
+  background: var(--bg-soft);
+  border: 1px solid #56524d;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+.game-switch-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.9rem 0.5rem 0.6rem;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+.game-switch-menu button.active {
+  background: #37402c;
+  border-color: var(--accent);
+}
+.game-switch-menu img {
+  width: 32px;
+  height: 32px;
+}
+/* El negro de la mina y la bandera se pierde sobre el fondo oscuro sin este cerco. */
+.game-switch img {
+  padding: 2px;
+  background: var(--fog);
+  border-radius: 5px;
+}
+.game-switch-menu span {
+  display: flex;
+  flex-direction: column;
+}
+.game-switch-menu small {
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 .app-head h1 {
   margin: 0;
@@ -961,4 +1026,291 @@ button.danger:hover:not(:disabled) {
   padding: 0;
   border: 0;
   min-inline-size: 0;
+}
+
+/* ---------- Coronar (AC-203 de 006) ---------- */
+
+.promotion {
+  display: flex;
+  gap: 0.4rem;
+}
+.game-over .card.promotion {
+  max-width: none;
+  padding: 0.7rem;
+}
+.promotion button {
+  padding: 0.2rem;
+  background: var(--board-light);
+}
+.promotion button:hover:not(:disabled) {
+  background: #fff;
+}
+.promotion img {
+  display: block;
+  width: clamp(44px, 9vmin, 68px);
+}
+
+/* ---------- Buscaminas (006) ---------- */
+
+/*
+ * El lado de la casilla sale de lo que hay: el ancho de su columna y el alto de la pantalla, lo
+ * que antes se acabe. El contenedor mide el ancho, y por debajo del minimo se desplaza el tablero
+ * en vez de encogerse hasta que no se pueda acertar una casilla.
+ */
+.sweeper-fit {
+  width: 100%;
+  container-type: inline-size;
+  overflow-x: auto;
+}
+.sweeper {
+  --bevel: 3px;
+  --sweeper-chrome: 270px;
+  --cell-min: 20px;
+  --cell: clamp(
+    var(--cell-min),
+    min((100cqw - 34px) / var(--files), (100vh - var(--sweeper-chrome)) / var(--ranks)),
+    40px
+  );
+  width: max-content;
+  margin: 0 auto;
+  padding: 8px;
+  background: #c6c6c6;
+  border: var(--bevel) solid;
+  border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Casillas de pixeles enteros: con decimales las lineas salen de grosores distintos. */
+@supports (width: round(down, 1px, 1px)) {
+  .sweeper-cells {
+    --side: round(down, var(--cell), 1px);
+  }
+}
+.sweeper-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 5px 6px;
+  border: var(--bevel) solid;
+  border-color: var(--fog-lo) var(--fog-hi) var(--fog-hi) var(--fog-lo);
+}
+.sweeper-head .seven:last-child {
+  justify-self: end;
+}
+.sweeper-head .seven:first-child {
+  justify-self: start;
+}
+.seven {
+  display: flex;
+  gap: 2px;
+  padding: 3px 4px;
+  background: #140000;
+  border: 1px solid;
+  border-color: var(--fog-lo) var(--fog-hi) var(--fog-hi) var(--fog-lo);
+}
+.seven svg {
+  display: block;
+  height: 32px;
+}
+.seven polygon {
+  fill: #3d0604;
+}
+.seven polygon.lit {
+  fill: #ff2a1a;
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: var(--fog);
+  border: var(--bevel) solid;
+  border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
+  border-radius: 0;
+}
+button.face:hover:not(:disabled) {
+  background: #cfcfcf;
+  border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
+}
+/* Hundida: apretandola, o siempre en carrera, donde informa y no se pulsa (AC-508). */
+button.face:active:not(:disabled),
+.face.fixed {
+  border-color: var(--fog-lo) var(--fog-hi) var(--fog-hi) var(--fog-lo);
+}
+.face.fixed {
+  background: #b0b0b0;
+}
+.face svg {
+  width: 30px;
+  height: 30px;
+}
+.sweeper-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--files), var(--side, var(--cell)));
+  grid-auto-rows: var(--side, var(--cell));
+  width: max-content;
+  margin: 0 auto;
+  border: var(--bevel) solid;
+  border-color: var(--fog-lo) var(--fog-hi) var(--fog-hi) var(--fog-lo);
+  touch-action: manipulation;
+}
+.sw {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--fog);
+  border: 0 solid #8f8f8f;
+  border-width: 1px 0 0 1px;
+  font: 900 calc(var(--side, var(--cell)) * 0.68) / 1 'Consolas', 'Courier New', monospace;
+  cursor: default;
+}
+.sw.covered {
+  border: calc(var(--side, var(--cell)) * 0.11) solid;
+  border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
+  cursor: pointer;
+}
+.sweeper-cells.static .sw {
+  cursor: default;
+}
+.sweeper-cells:not(.static) .sw.covered:hover {
+  background: #cbcbcb;
+}
+.sw.covered.pressed {
+  border: 1px solid #8f8f8f;
+}
+.sw.exploded {
+  background: #ff2a1a;
+}
+.sw img {
+  width: 82%;
+  pointer-events: none;
+}
+.sw .wrong {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(45deg, transparent 45%, var(--danger) 45% 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, var(--danger) 45% 55%, transparent 55%);
+}
+
+/* ---------- Carrera ---------- */
+
+.race {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.race-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  padding: 0.6rem 0.9rem;
+}
+.race-code .label {
+  margin: 0;
+}
+.race-code .code {
+  font-family: 'Consolas', monospace;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+.race-status {
+  flex: 1 1 14rem;
+}
+.race-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.race-bar.won {
+  border-color: var(--accent);
+  background: #37402c;
+}
+.race-bar.lost {
+  border-color: var(--danger);
+}
+.race-split {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.race-side .sweeper {
+  --sweeper-chrome: 290px;
+  --cell-min: 16px;
+}
+.race-side.winner .sweeper {
+  outline: 3px solid var(--accent);
+}
+.race-side.empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+.race-name {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+.race-name .note {
+  font-size: 0.8rem;
+  color: #d9a441;
+}
+.race-name .note.on {
+  color: var(--accent-hi);
+}
+/* Encima de los dos tableros: mientras se cuenta no hay nada que tocar. */
+.race-count {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.race-count span {
+  display: grid;
+  place-items: center;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  background: rgba(18, 17, 15, 0.88);
+  font-size: 5.5rem;
+  font-weight: 800;
+  animation: count-in 0.25s ease-out;
+}
+@keyframes count-in {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .race-count span {
+    animation: none;
+  }
+}
+/* En estrecho no caben dos tableros jugables: el propio entero y el del rival debajo, pequeno. */
+@media (max-width: 760px) {
+  .race-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .race-side .sweeper {
+    --sweeper-chrome: 0px;
+    --cell-min: 20px;
+  }
+  .race-side + .race-side .sweeper {
+    --cell: min(14px, (100cqw - 34px) / var(--files));
+  }
+  .race-count {
+    place-items: start center;
+    padding-top: 30vh;
+  }
 }

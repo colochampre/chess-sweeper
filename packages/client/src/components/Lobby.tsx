@@ -1,6 +1,9 @@
 import { useGame } from '../store.js';
 import { useT } from '../lang.js';
 import { previewScene } from '../boardScene.js';
+import { createSweeper, sweeperSize, sweeperView } from '@cm/engine';
+import { useSweeper } from '../sweeperStore.js';
+import { SweeperBoard } from './SweeperBoard.js';
 import { BoardView } from './BoardView.js';
 import { TableView, openingSides } from './Table.js';
 
@@ -12,18 +15,20 @@ import { TableView, openingSides } from './Table.js';
 export function Lobby() {
   const s = useGame();
   const { t } = useT();
-  const scene = previewScene(s.difficulty);
+  const level = useSweeper((g) => g.level);
   const sides = openingSides(s.timeControl, s.humanColor);
 
   return (
     <div className="app-body">
       <div className="stage">
-        <TableView {...sides}>
-          <BoardView scene={scene} />
-        </TableView>
-        <p className="stage-caption">
-          {t('lobby.caption')}
-        </p>
+        {s.game === 'sweeper' ? (
+          <SweeperBoard view={sweeperView(createSweeper(sweeperSize(level, 'race')))} />
+        ) : (
+          <TableView {...sides}>
+            <BoardView scene={previewScene(s.difficulty, s.game)} />
+          </TableView>
+        )}
+        {s.game === 'mined' && <p className="stage-caption">{t('lobby.caption')}</p>}
       </div>
 
       <div className="rail">

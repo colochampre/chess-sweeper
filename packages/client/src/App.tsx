@@ -5,8 +5,12 @@ import { Menu } from './components/Menu.js';
 import { Lobby } from './components/Lobby.js';
 import { BalancePanel } from './components/BalancePanel.js';
 import { LangToggle } from './components/LangToggle.js';
+import { GameSwitch } from './components/GameSwitch.js';
+import { SweeperMenu } from './components/SweeperMenu.js';
+import { SweeperSolo } from './components/SweeperSolo.js';
+import { SweeperRace } from './components/SweeperRace.js';
+import { gameOption } from './games.js';
 import { useT } from './lang.js';
-import { MINE_SRC } from './theme.js';
 import { useGame } from './store.js';
 
 /**
@@ -15,10 +19,10 @@ import { useGame } from './store.js';
  * otro, la partida sin ninguno— y pasar de una a otra parecia cambiar de aplicacion.
  */
 export function App() {
-  const screen = useGame((s) => s.screen);
   const toggleBalancePanel = useGame((s) => s.toggleBalancePanel);
   const { t } = useT();
-  const title = t('app.title');
+  const game = useGame((s) => s.game);
+  const title = t(gameOption(game).title);
 
   // La pestana del navegador sigue al idioma, igual que la cabecera.
   useEffect(() => {
@@ -39,27 +43,45 @@ export function App() {
     <div className="app">
       <header className="app-head">
         <h1>{title}</h1>
-        <img src={MINE_SRC} alt="" className="logo" />
+        <GameSwitch />
         <LangToggle />
       </header>
-      {screen === 'menu' ? <Menu /> : screen === 'lobby' ? <Lobby /> : <Game />}
+      <Screen />
     </div>
   );
 }
 
+function Screen() {
+  const screen = useGame((s) => s.screen);
+  const game = useGame((s) => s.game);
+  switch (screen) {
+    case 'menu':
+      return game === 'sweeper' ? <SweeperMenu /> : <Menu />;
+    case 'lobby':
+      return <Lobby />;
+    case 'game':
+      return <Game />;
+    case 'solo':
+      return <SweeperSolo />;
+    case 'race':
+      return <SweeperRace />;
+  }
+}
+
 function Game() {
   const { t } = useT();
+  const mined = useGame((s) => s.game) !== 'chess';
   return (
     <div className="app-body">
       <div className="stage">
         <Table />
         {/* Mismo sitio que la ayuda del menu: lo que se cuenta del tablero va bajo el
             tablero. Estaba al final del HUD, que es la columna de al lado. */}
-        <p className="stage-caption">{t('app.caption')}</p>
+        {mined && <p className="stage-caption">{t('app.caption')}</p>}
       </div>
       <div className="rail">
         <Hud />
-        <BalancePanel />
+        {mined && <BalancePanel />}
       </div>
     </div>
   );

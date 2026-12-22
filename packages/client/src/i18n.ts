@@ -32,6 +32,59 @@ const es = {
   'app.title': 'Ajedrez Minado',
   'lang.switch': 'Cambiar a ingles',
 
+  // --- Juegos ---
+  'game.pick': 'Elegir juego: {game}',
+  'game.mined.hint': 'Ajedrez con minas escondidas',
+  'game.chess': 'Ajedrez',
+  'game.chess.hint': 'El de siempre, sin minas',
+  'game.sweeper': 'Buscaminas',
+  'game.sweeper.hint': 'Individual o carrera contra un rival',
+
+  // --- Ajedrez ---
+  'chess.help': 'Ajedrez clasico: sin minas y con todas las reglas de siempre.',
+  'chess.promote': 'Elegir la pieza al coronar',
+
+  // --- Buscaminas ---
+  'sweeper.level': 'Cantidad de minas',
+  'sweeper.mines': '{count} minas',
+  'sweeper.solo': 'Jugar solo',
+  'sweeper.soloHint': 'Contra el cronometro.',
+  'sweeper.raceMatch': 'Carrera online',
+  'sweeper.raceMatchHint': 'Te buscamos un rival: gana el primero que limpia su tablero',
+  'sweeper.raceFriend': 'Carrera con un amigo',
+  'sweeper.help':
+    'Clic: destapar. Clic derecho, o mantener pulsado: bandera. Clic en un numero con sus banderas puestas: destapar el resto.',
+  'sweeper.won': 'Tablero limpio en {secs} s.',
+  'sweeper.lost': 'Pisaste una mina.',
+  'sweeper.restart': 'Reiniciar',
+  'sweeper.minesLeft': 'Minas sin marcar',
+  'sweeper.time': 'Segundos',
+  'face.smile': 'En juego',
+  'face.worried': 'En juego',
+  'face.cool': 'Tablero limpio',
+  'face.dead': 'Exploto',
+
+  // --- Carrera ---
+  'race.noRival': 'Esperando a que llegue tu rival.',
+  'race.pressReady': 'Pulsa Listo para empezar.',
+  'race.waitingReady': 'Falta que tu rival este listo.',
+  'race.getReady': 'Preparate…',
+  'race.go': 'Gana el primero que limpia su tablero.',
+  'race.youExploded': 'Explotaste. Si tu rival tambien explota, es empate.',
+  'race.rivalExploded': 'Tu rival exploto. Limpia tu tablero para ganar.',
+  'race.won': 'Ganaste: limpiaste tu tablero primero.',
+  'race.wonAbandoned': 'Ganaste: tu rival abandono.',
+  'race.lost': 'Perdiste: tu rival limpio su tablero primero.',
+  'race.lostAbandoned': 'Perdiste por ausencia.',
+  'race.draw': 'Empate: explotaron los dos.',
+  'race.drawAbandoned': 'Empate: nadie limpio su tablero.',
+  'race.ready': 'Listo',
+  'race.unready': 'Cancelar Listo',
+  'race.side.ready': 'Listo',
+  'race.side.exploded': 'Exploto',
+  'race.side.away': 'Sin conexion',
+  'race.side.left': 'Se fue',
+
   // --- App ---
   'app.caption': 'Clic derecho: poner o quitar una bandera roja.',
 
@@ -111,6 +164,8 @@ const es = {
   'hud.move': 'Jugada',
   'hud.stallTitle':
     'Jugadas seguidas sin mover un peon, sin capturar y sin detonar. Al llegar al limite, tablas.',
+  'hud.stallTitleChess':
+    'Jugadas seguidas sin mover un peon ni capturar. Al llegar al limite, tablas.',
   'hud.stallLabel': 'Sin peon ni captura',
   'hud.turn.w': 'Turno de blancas',
   'hud.turn.b': 'Turno de negras',
@@ -167,6 +222,7 @@ const es = {
   // --- Abandonar ---
   'leave.title': 'Abandonar la partida',
   'leave.body': 'Si sales ahora, la partida termina y gana tu rival. No se puede deshacer.',
+  'leave.bodyDraw': 'Tu rival ya exploto. Si sales ahora, la carrera termina en empate.',
   'leave.stay': 'Seguir jugando',
   'leave.confirm': 'Abandonar',
 
@@ -216,6 +272,55 @@ export type Key = keyof typeof es;
 const en: Record<Key, string> = {
   'app.title': 'Chess Minesweeper',
   'lang.switch': 'Switch to Spanish',
+
+  'game.pick': 'Choose game: {game}',
+  'game.mined.hint': 'Chess with hidden mines',
+  'game.chess': 'Chess',
+  'game.chess.hint': 'The classic, no mines',
+  'game.sweeper': 'Minesweeper',
+  'game.sweeper.hint': 'Solo, or race an opponent',
+
+  'chess.help': 'Classic chess: no mines, and all the usual rules.',
+  'chess.promote': 'Choose the promotion piece',
+
+  'sweeper.level': 'Number of mines',
+  'sweeper.mines': '{count} mines',
+  'sweeper.solo': 'Play solo',
+  'sweeper.soloHint': 'Against the clock.',
+  'sweeper.raceMatch': 'Online race',
+  'sweeper.raceMatchHint': "We'll find you an opponent: first to clear their board wins",
+  'sweeper.raceFriend': 'Race a friend',
+  'sweeper.help':
+    'Click: uncover. Right click, or press and hold: flag. Click a number with all its flags placed: uncover the rest.',
+  'sweeper.won': 'Board cleared in {secs} s.',
+  'sweeper.lost': 'You hit a mine.',
+  'sweeper.restart': 'Restart',
+  'sweeper.minesLeft': 'Unmarked mines',
+  'sweeper.time': 'Seconds',
+  'face.smile': 'Playing',
+  'face.worried': 'Playing',
+  'face.cool': 'Board cleared',
+  'face.dead': 'Blown up',
+
+  'race.noRival': 'Waiting for your opponent to arrive.',
+  'race.pressReady': 'Press Ready to start.',
+  'race.waitingReady': 'Waiting for your opponent to be ready.',
+  'race.getReady': 'Get ready…',
+  'race.go': 'First to clear their board wins.',
+  'race.youExploded': 'You blew up. If your opponent does too, it is a draw.',
+  'race.rivalExploded': 'Your opponent blew up. Clear your board to win.',
+  'race.won': 'You win: you cleared your board first.',
+  'race.wonAbandoned': 'You win: your opponent left.',
+  'race.lost': 'You lose: your opponent cleared their board first.',
+  'race.lostAbandoned': 'You lose: you were away too long.',
+  'race.draw': 'Draw: you both blew up.',
+  'race.drawAbandoned': 'Draw: nobody cleared their board.',
+  'race.ready': 'Ready',
+  'race.unready': 'Cancel Ready',
+  'race.side.ready': 'Ready',
+  'race.side.exploded': 'Blown up',
+  'race.side.away': 'Disconnected',
+  'race.side.left': 'Left',
 
   'app.caption': 'Right click: place or remove a red flag.',
 
@@ -290,6 +395,8 @@ const en: Record<Key, string> = {
   'hud.move': 'Move',
   'hud.stallTitle':
     'Consecutive moves without a pawn move, a capture or a detonation. At the limit, it is a draw.',
+  'hud.stallTitleChess':
+    'Consecutive moves without a pawn move or a capture. At the limit, it is a draw.',
   'hud.stallLabel': 'No pawn or capture',
   'hud.turn.w': "White's turn",
   'hud.turn.b': "Black's turn",
@@ -342,6 +449,7 @@ const en: Record<Key, string> = {
 
   'leave.title': 'Abandon the game',
   'leave.body': 'If you leave now, the game ends and your opponent wins. This cannot be undone.',
+  'leave.bodyDraw': 'Your opponent already blew up. If you leave now, the race ends in a draw.',
   'leave.stay': 'Keep playing',
   'leave.confirm': 'Abandon',
 

@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import {
   DEFAULT_CONFIG,
-  ROOM_CODE_LENGTH,
-  isValidRoomCode,
   mineRowRange,
-  normalizeRoomCode,
   type Color,
   type Difficulty,
+  type RoomSettings,
   type TimeControl,
 } from '@cm/engine';
 import { pieceSrc } from '../theme.js';
@@ -16,6 +14,7 @@ import { loadSeat } from '../online.js';
 import { previewScene } from '../boardScene.js';
 import { BoardView } from './BoardView.js';
 import { TableView, openingSides } from './Table.js';
+import { JoinRow, ResumePanel } from './MenuParts.js';
 import {
   DEFAULT_BOT_LEVEL,
   DEFAULT_CLOCK_ON,
@@ -33,13 +32,13 @@ const BOARD_SIZE = DEFAULT_CONFIG.files;
 
 export function Menu() {
   const { t } = useT();
-  const { startLocal, hostOnline, matchOnline, joinOnline, resumeOnline, error } = useGame();
+  const game = useGame((s) => (s.game === 'chess' ? 'chess' : 'mined'));
+  const { startLocal, hostOnline, matchOnline, error } = useGame();
   const [difficulty, setDifficulty] = useState<Difficulty>(DEFAULT_DIFFICULTY);
   const [botLevel, setBotLevel] = useState<Difficulty>(DEFAULT_BOT_LEVEL);
   const [color, setColor] = useState<Color | 'random'>(DEFAULT_COLOR);
   const [timeControl, setTimeControl] = useState<TimeControl>(DEFAULT_TIME_CONTROL);
   const [clockOn, setClockOn] = useState(DEFAULT_CLOCK_ON);
-  const [joinCode, setJoinCode] = useState('');
 
   const savedSeat = loadSeat();
   // Al azar se dibuja con las blancas abajo: todavia no hay un lado que ensenar.
@@ -47,13 +46,21 @@ export function Menu() {
   // El tablero del menu es el heroe y responde a lo que se elige: la dificultad espesa la
   // niebla (AC-106) y el color le da la vuelta (AC-708). La ayuda de las minas se lee de el,
   // para que no haya dos numeros que puedan discrepar.
-  const scene = { ...previewScene(difficulty), flipped: yourColor === 'b' };
+  const scene = { ...previewScene(difficulty, game), flipped: yourColor === 'b' };
   // Las tiras estan tambien aqui, con el reloj elegido puesto: donde hay tablero, hay mesa.
   // Lo que se pide de verdad: el control elegido, o ninguno si el reloj esta apagado.
   const clock: TimeControl = clockOn ? timeControl : 'none';
   const sides = openingSides(clock, yourColor);
   const { start, end } = mineRowRange(scene.config);
   const mineRows = Math.max(0, end - start + 1);
+
+  const settings: RoomSettings = {
+    game,
+    difficulty,
+    boardSize: BOARD_SIZE,
+    hostColor: color,
+    timeControl: clock,
+  };
 
   const pickColor = (): Color =>
     color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
@@ -68,28 +75,21 @@ export function Menu() {
           <BoardView scene={scene} />
         </TableView>
         <p className="stage-caption">
-          <strong>{t('menu.mineCount', { count: scene.config.mineCount })}</strong>{' '}
-          {t('menu.mineHelp', { rows: mineRows })}
+          {game === 'chess' ? (
+            t('chess.help')
+          ) : (
+            <>
+              <strong>{t('menu.mineCount', { count: scene.config.mineCount })}</strong>{' '}
+              {t('menu.mineHelp', { rows: mineRows })}
+            </>
+          )}
         </p>
       </div>
 
       <div className="rail">
         {error && <div className="panel error">{t(error)}</div>}
 
-        {/* AC-1004: se ofrece nada mas abrir el menu, arriba de todo y sin elegir nada
-            antes. Estaba enterrado bajo la opcion de crear una sala nueva: para encontrar
-            como volver habia que empezar por irse. */}
-        {savedSeat && (
-          <div className="panel resume">
-            <span className="label">{t('menu.resume.title')}</span>
-            <button className="primary" onClick={() => resumeOnline()}>
-              {t('menu.resume.button')}
-            </button>
-            <small>
-              {t('menu.resume.room')} <code>{savedSeat.code}</code>. {t('menu.resume.detail')}
-            </small>
-          </div>
-        )}
+        {savedSeat && <ResumePanel seat={savedSeat} />}
 
         {/* Con una partida sin terminar, lo demas se apaga: volver a ella es lo unico que se
             puede hacer (AC-1007). Un `fieldset` deshabilitado apaga de una vez todo control
@@ -128,9 +128,7 @@ export function Menu() {
               un codigo (AC-503 de 005). */}
           <button
             className="start"
-            onClick={() =>
-              matchOnline({ difficulty, boardSize: BOARD_SIZE, hostColor: color, timeControl: clock })
-            }
+            onClick={() => matchOnline(settings)}
           >
             {t('menu.start')}
           </button>
@@ -139,36 +137,13 @@ export function Menu() {
           <div className="alt">
             <button
               className="alt-action"
-              onClick={() =>
-                hostOnline({ difficulty, boardSize: BOARD_SIZE, hostColor: color, timeControl: clock })
-              }
+              onClick={() => hostOnline(settings)}
             >
               <strong>{t('menu.friend')}</strong>
               <small>{t('menu.friendHint')}</small>
             </button>
 
-            {/* El propio control dice lo que pide, sin etiqueta aparte: el sitio donde se
-                escribe el codigo es la explicacion (AC-305). El aria-label existe porque un
-                placeholder NO es una etiqueta —se va al escribir y no se anuncia igual—, y
-                ::placeholder lleva su propio estilo porque el del input esta pensado para que
-                un codigo se lea como un codigo, no para una frase. */}
-            <div className="join-row">
-              <input
-                placeholder={t('menu.joinPlaceholder')}
-                aria-label={t('menu.joinPlaceholder')}
-                value={joinCode}
-                maxLength={ROOM_CODE_LENGTH}
-                // AC-1006: se normaliza al escribir, no al enviar, asi lo que se ve en la
-                // caja es exactamente lo que se va a mandar y el boton no miente.
-                onChange={(e) => setJoinCode(normalizeRoomCode(e.target.value))}
-                onKeyDown={(e) =>
-                  e.key === 'Enter' && isValidRoomCode(joinCode) && joinOnline(joinCode)
-                }
-              />
-              <button disabled={!isValidRoomCode(joinCode)} onClick={() => joinOnline(joinCode)}>
-                {t('menu.join')}
-              </button>
-            </div>
+            <JoinRow />
 
             {/* El boton ES el modo: no se elige uno y despues se pulsa otra cosa. */}
             {MODES.filter((m) => m.value !== DEFAULT_MODE).map((m) => (
@@ -187,20 +162,22 @@ export function Menu() {
           <details className="tweaks">
             <summary>{t('menu.options')}</summary>
 
-            <section>
-              <h2>{t('menu.mines')}</h2>
-              <div className="options row">
-                {DIFFICULTIES.map((d) => (
-                  <button
-                    key={d.value}
-                    className={`option${difficulty === d.value ? ' active' : ''}`}
-                    onClick={() => setDifficulty(d.value)}
-                  >
-                    <strong>{t(d.label)}</strong>
-                  </button>
-                ))}
-              </div>
-            </section>
+            {game === 'mined' && (
+              <section>
+                <h2>{t('menu.mines')}</h2>
+                <div className="options row">
+                  {DIFFICULTIES.map((d) => (
+                    <button
+                      key={d.value}
+                      className={`option${difficulty === d.value ? ' active' : ''}`}
+                      onClick={() => setDifficulty(d.value)}
+                    >
+                      <strong>{t(d.label)}</strong>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section>
               <h2>{t('menu.color')}</h2>

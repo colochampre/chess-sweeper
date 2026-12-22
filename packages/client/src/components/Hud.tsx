@@ -28,7 +28,7 @@ export const END_TEXT: Record<EndReason, Key> = {
  * Cuenta atras hasta `deadline`, refrescada cada segundo. El store guarda el instante y no
  * los segundos que faltan, asi que solo late este componente y no todo el estado.
  */
-function useSecondsLeft(deadline: number | null): number | null {
+export function useSecondsLeft(deadline: number | null): number | null {
   const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {
@@ -88,10 +88,12 @@ export function Hud() {
       )}
 
       <div className="panel counters">
-        <div className="counter" title={t('hud.minesTitle')}>
-          <img src={MINE_SRC} alt={t('hud.minesAlt')} />
-          <span>{String(view.minesRemaining).padStart(2, '0')}</span>
-        </div>
+        {s.game !== 'chess' && (
+          <div className="counter" title={t('hud.minesTitle')}>
+            <img src={MINE_SRC} alt={t('hud.minesAlt')} />
+            <span>{String(view.minesRemaining).padStart(2, '0')}</span>
+          </div>
+        )}
         <div className="counter" title={t('hud.move')}>
           <span className="label">{t('hud.move')}</span>
           <span>{view.fullmove}</span>
@@ -102,7 +104,7 @@ export function Hud() {
         {stall.visible && (
           <div
             className={`counter stall${stall.close ? ' close' : ''}`}
-            title={t('hud.stallTitle')}
+            title={t(s.game === 'chess' ? 'hud.stallTitleChess' : 'hud.stallTitle')}
           >
             <span className="label">{t('hud.stallLabel')}</span>
             <span>
@@ -169,7 +171,9 @@ export function Hud() {
         {s.mode !== 'online' && (
           <>
             <button onClick={() => s.restart()}>{t('hud.newGame')}</button>
-            <button onClick={() => s.restart(undefined, s.seed)}>{t('hud.sameSeed')}</button>
+            {s.game !== 'chess' && (
+              <button onClick={() => s.restart(undefined, s.seed)}>{t('hud.sameSeed')}</button>
+            )}
           </>
         )}
         <button className="ghost" onClick={s.askLeave}>
@@ -199,7 +203,7 @@ export function Hud() {
           />
           {t('hud.sound')}
         </label>
-        {s.mode !== 'online' && (
+        {s.mode !== 'online' && s.game !== 'chess' && (
           <button onClick={s.toggleBalancePanel}>
             {t(s.showBalance ? 'hud.balanceHide' : 'hud.balanceShow')}
           </button>

@@ -1,12 +1,15 @@
 import { create } from 'zustand';
-import { chooseMove } from '@cm/ai';
+import { CLASSIC_VARIETY, chooseMove } from '@cm/ai';
 import {
   applyMove,
+  classicConfig,
   configFor,
   createGame,
   hypotheticalState,
   legalMoves,
+  promotionRank,
   randomSeed,
+  rankOf,
   toView,
   type Color,
   type Difficulty,
@@ -14,18 +17,23 @@ import {
   type GameEvent,
   type GameState,
   type Move,
+  type PieceType,
   type PlayerView,
+  type RaceSettings,
+  type RaceView,
   type RoomSettings,
   type ServerMessage,
   type TimeControl,
   isValidRoomCode,
   normalizeRoomCode,
   type Square,
+  type SweeperOp,
   type ConnectIntent,
 } from '@cm/engine';
 import { serverError } from './serverError.js';
 import { playEvents, type AnimApi } from './anim/eventPlayer.js';
 import { renderLayer, type RenderPiece } from './boardScene.js';
+import { loadGame, saveGame, type GameKind } from './games.js';
 import type { Mode } from './menuOptions.js';
 import {
   OnlineClient,
@@ -34,10 +42,13 @@ import {
   planConnect,
   saveSeat,
   type ClockView,
+  type SavedSeat,
 } from './online.js';
+import { canSweep, isRaceLive, type RaceInfo } from './race.js';
 import {
   playDrawDecline,
   playDrawOffer,
+  playExplosion,
   playOutcome,
   setSoundEnabled,
   soundEnabled,
@@ -46,7 +57,8 @@ import { ANIM } from './theme.js';
 import type { Text } from './i18n.js';
 
 export type { Mode };
-export type Screen = 'menu' | 'lobby' | 'game';
+/** `game` es una partida de ajedrez, con minas o sin ellas; `solo` y `race`, buscaminas. */
+export type Screen = 'menu' | 'lobby' | 'game' | 'solo' | 'race';
 
 export type { RenderPiece };
 
@@ -98,6 +110,14 @@ export interface OnlineInfo {
 
 interface AppState {
   screen: Screen;
+  /** A que se juega. En online lo dice la sala, no el menu (AC-104 de 006). */
+  game: GameKind;
+  /** Juego al que se cambiara si se confirma la salida de la partida en curso. */
+  pendingGame: GameKind | null;
+  /** La carrera de buscaminas en curso, tal como la conto el servidor. */
+  race: RaceInfo | null;
+  /** Peon que ha llegado al final y espera a que se elija en que se convierte. */
+  promoting: { from: Square; to: Square } | null;
   mode: Mode;
   difficulty: Difficulty;
   /** El control de tiempo de la sala. Lo dibuja el lobby mientras espera al rival. */
@@ -141,11 +161,16 @@ interface AppState {
   /** Salir de una partida online en curso la cede: se pregunta antes. */
   confirmingLeave: boolean;
 
+  chooseGame: (game: GameKind) => void;
+  startSolo: () => void;
+  readyForRace: (ready: boolean) => void;
+  sweepRace: (op: SweeperOp, cell: number) => void;
+  promote: (to: PieceType) => void;
   startLocal: (options: LocalOptions) => void;
   restart: (overrides?: Partial<GameConfig>, seed?: number) => void;
-  hostOnline: (settings: RoomSettings) => void;
+  hostOnline: (settings: RoomSettings | RaceSettings) => void;
   /** Pedir rival: el servidor te sienta con quien pidio lo mismo, o te deja esperando. */
-  matchOnline: (settings: RoomSettings) => void;
+  matchOnline: (settings: RoomSettings | RaceSettings) => void;
   joinOnline: (code: string) => void;
   resumeOnline: () => boolean;
   rematchOnline: () => void;
@@ -173,6 +198,15 @@ let socket: OnlineClient | null = null;
 let seatFallback: ConnectIntent | null = null;
 /** Se esta probando esa credencial. Si tambien la rechazan, ya no vale. */
 let tryingSeatFallback = false;
+
+/** El asiento de la carrera en curso. Se guarda mientras valga la pena volver a el. */
+let raceSeat: SavedSeat | null = null;
+
+/** Lo que hace falta recordar de unos ajustes para dibujar el lobby mientras se espera. */
+const lobbySettings = (settings: RoomSettings | RaceSettings) =>
+  settings.game === 'race'
+    ? {}
+    : { difficulty: settings.difficulty, timeControl: settings.timeControl ?? ('none' as const) };
 
 export const useGame = create<AppState>((set, get) => {
   const animApi = (config: GameConfig): AnimApi => ({
@@ -233,7 +267,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
 };
 
   const play = async (events: GameEvent[], view: PlayerView): Promise<void> => {
-    set({ animating: true, selected: null, targets: [], error: null });
+    set({ animating: true, selected: null, targets: [], promoting: null, error: null });
     await playEvents(events, animApi(view.config));
     const s = get();
     forgetSeatIfOver(s.mode, view);
@@ -259,9 +293,22 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
       const current = get();
       const engine = current.engine;
       if (engine === null || engine.status !== 'playing' || engine.turn === current.humanColor) return;
-      const move = chooseMove(toView(engine, engine.turn), { level: current.botLevel });
+      const move = chooseMove(toView(engine, engine.turn), {
+        level: current.botLevel,
+        // Sin minas nada cambia de una partida a otra: la variedad la pone la maquina (AC-204).
+        ...(current.game === 'chess' ? { variety: CLASSIC_VARIETY, seed: randomSeed() } : {}),
+      });
       if (move) current.submitMove(move);
     }, ANIM.botThink);
+  };
+
+  /** Solo suena lo que acaba de pasar: el estado llega entero en cada mensaje. */
+  const soundRace = (before: RaceView | null, now: RaceView): void => {
+    if (before === null) return;
+    if (before.you.board.status !== 'lost' && now.you.board.status === 'lost') playExplosion();
+    if (before.phase !== 'over' && now.outcome !== null) {
+      playOutcome(now.outcome === 'won' ? 'win' : now.outcome === 'lost' ? 'loss' : 'draw');
+    }
   };
 
   const onServerMessage = (message: ServerMessage): void => {
@@ -277,6 +324,9 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         set({
           screen: 'game',
           mode: 'online',
+          game: message.game,
+          race: null,
+          promoting: null,
           humanColor: message.color,
           orientation: message.color,
           view: message.view,
@@ -304,6 +354,46 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           },
         });
         break;
+      case 'race-seated':
+        seatFallback = null;
+        tryingSeatFallback = false;
+        raceSeat = { code: message.code, token: message.token };
+        saveSeat(raceSeat);
+        set({
+          mode: 'online',
+          game: 'sweeper',
+          view: null,
+          engine: null,
+          error: null,
+          online: { ...s.online, code: message.code, connected: true },
+        });
+        break;
+      case 'race': {
+        const { race } = message;
+        // Una carrera terminada no es una partida a la que volver; la revancha si (AC-1008).
+        if (race.phase !== s.race?.view.phase) {
+          if (race.phase === 'over') clearSeat();
+          else if (raceSeat !== null) saveSeat(raceSeat);
+        }
+        soundRace(s.race?.view ?? null, race);
+        const msLeft = race.rival?.msLeft;
+        set({
+          screen: 'race',
+          race: {
+            view: race,
+            startsAt: race.startsInMs === null ? null : Date.now() + race.startsInMs,
+          },
+          online: {
+            ...s.online,
+            // Con rival sentado ya no se busca a nadie.
+            searching: s.online.searching && race.rival === null,
+            opponentConnected: race.rival?.connected === true,
+            waiting: race.rival?.connected !== true,
+            opponentDeadline: msLeft === undefined ? null : Date.now() + msLeft,
+          },
+        });
+        break;
+      }
       case 'sync':
         forgetSeatIfOver('online', message.view);
         set({ view: message.view, ...renderLayer(message.view), animating: false });
@@ -405,6 +495,10 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
 
   return {
     screen: 'menu',
+    game: loadGame(),
+    pendingGame: null,
+    race: null,
+    promoting: null,
     mode: 'hotseat',
     difficulty: 'normal',
     timeControl: 'none',
@@ -451,16 +545,48 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
     soundOn: soundEnabled(),
     error: null,
 
+    chooseGame: (game) => {
+      const s = get();
+      if (game === s.game) return;
+      if (s.screen === 'menu') {
+        saveGame(game);
+        set({ game, error: null });
+        return;
+      }
+      // AC-103: salir de lo que se este jugando pasa por la misma puerta que el boton Menu.
+      set({ pendingGame: game });
+      s.askLeave();
+    },
+
+    startSolo: () => set({ screen: 'solo', mode: 'hotseat', error: null }),
+
+    readyForRace: (ready) => socket?.send({ t: 'ready', ready }),
+
+    sweepRace: (op, cell) => {
+      const { race } = get();
+      if (race !== null && canSweep(race, Date.now())) socket?.send({ t: 'sweep', op, cell });
+    },
+
+    promote: (to) => {
+      const { promoting, submitMove } = get();
+      if (promoting === null) return;
+      set({ promoting: null });
+      submitMove({ ...promoting, promotion: to });
+    },
+
     startLocal: (options) => {
       socket?.close();
       socket = null;
       const seed = options.seed ?? randomSeed();
-      const config = configFor(options.difficulty, {
-        files: options.boardSize,
-        ranks: options.boardSize,
-        seed,
-        ...options.overrides,
-      });
+      const config =
+        get().game === 'chess'
+          ? classicConfig()
+          : configFor(options.difficulty, {
+              files: options.boardSize,
+              ranks: options.boardSize,
+              seed,
+              ...options.overrides,
+            });
       const engine = createGame(config);
       const orientation = options.mode === 'hotseat' ? 'w' : options.humanColor;
       const view = toView(engine, options.mode === 'hotseat' ? engine.turn : options.humanColor);
@@ -471,6 +597,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         screen: 'game',
         engine,
         view,
+        promoting: null,
         flags: new Array<boolean>(engine.board.length).fill(false),
         online: {
         code: null,
@@ -520,8 +647,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         screen: 'lobby',
         mode: 'online',
         error: null,
-        difficulty: settings.difficulty,
-        timeControl: settings.timeControl ?? 'none',
+        ...lobbySettings(settings),
         online: { ...get().online, searching: false },
       });
       ensureSocket().connect({ a: 'create', ...settings });
@@ -537,8 +663,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         screen: 'lobby',
         mode: 'online',
         error: null,
-        difficulty: settings.difficulty,
-        timeControl: settings.timeControl ?? 'none',
+        ...lobbySettings(settings),
         online: { ...get().online, searching: true },
       });
       ensureSocket().connect({ a: 'match', ...settings });
@@ -585,12 +710,16 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
      */
     askLeave: () => {
       const s = get();
-      const live = s.mode === 'online' && s.view !== null && s.view.status === 'playing';
+      const live =
+        s.mode === 'online' &&
+        (s.race !== null
+          ? isRaceLive(s.race, Date.now())
+          : s.view !== null && s.view.status === 'playing');
       if (!live) return s.backToMenu();
       set({ confirmingLeave: true });
     },
 
-    cancelLeave: () => set({ confirmingLeave: false }),
+    cancelLeave: () => set({ confirmingLeave: false, pendingGame: null }),
 
     backToMenu: () => {
       if (get().mode === 'online') {
@@ -600,9 +729,17 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         clearSeat();
         seatFallback = null;
         tryingSeatFallback = false;
+        raceSeat = null;
       }
+      // Tambien se recuerda el juego al que se llego por codigo: es el ultimo que se jugo.
+      const game = get().pendingGame ?? get().game;
+      saveGame(game);
       set({
         screen: 'menu',
+        game,
+        pendingGame: null,
+        race: null,
+        promoting: null,
         engine: null,
         view: null,
         selected: null,
@@ -641,13 +778,23 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
       if (s.mode !== 'hotseat' && view.turn !== s.humanColor) return;
 
       if (s.selected !== null && s.targets.includes(sq)) {
+        const pawn = view.board[s.selected];
+        // AC-203: en ajedrez se elige la pieza. En el combinado corona dama, como siempre.
+        if (
+          s.game === 'chess' &&
+          pawn?.type === 'p' &&
+          rankOf(sq, view.config.files) === promotionRank(pawn.color, view.config)
+        ) {
+          set({ promoting: { from: s.selected, to: sq } });
+          return;
+        }
         s.submitMove({ from: s.selected, to: sq });
         return;
       }
 
       const piece = view.board[sq];
       if (piece === null || piece.color !== view.turn) {
-        set({ selected: null, targets: [] });
+        set({ selected: null, targets: [], promoting: null });
         return;
       }
       // La legalidad no depende de las minas, asi que la vista basta para calcularla.
@@ -660,7 +807,8 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
 
     rightClickSquare: (sq) => {
       const s = get();
-      if (s.view === null || s.animating) return;
+      // Sin minas no hay nada que marcar.
+      if (s.view === null || s.animating || s.game === 'chess') return;
       const flags = s.flags.slice();
       flags[sq] = !flags[sq];
       set({ flags });

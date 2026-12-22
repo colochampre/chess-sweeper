@@ -1265,11 +1265,25 @@ button.face:active:not(:disabled),
 .sweeper-cells.static .sw {
   cursor: default;
 }
-.sweeper-cells:not(.static) .sw.covered:hover {
-  background: #cbcbcb;
+/* Con el cursor de las flechas a la vista, el del tablero entero sobra. */
+.sweeper-cells:focus:not(:focus-visible),
+.sweeper-cells.keys:focus {
+  outline: none;
 }
-.sw.covered.pressed {
-  border: 1px solid #8f8f8f;
+/* Con el dedo el :hover se queda pegado a la ultima casilla, y con las flechas sobraria. */
+@media (hover: hover) {
+  .sweeper-cells:not(.static, .keys) .sw.covered:hover {
+    background: #dcdfe6;
+  }
+}
+/* Hundidas y algo mas claras: es lo que se destaparia al soltar. */
+.sweeper-cells .sw.covered.pressed {
+  border: 1px solid #a9adb6;
+  background: #d3d8e2;
+}
+/* La casilla de las flechas se ve como con el raton encima, tambien si ya esta destapada. */
+.sw.cursor {
+  background: #dcdfe6;
 }
 .sw.exploded {
   background: #ff2a1a;

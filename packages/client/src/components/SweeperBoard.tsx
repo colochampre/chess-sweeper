@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { SweeperOp, SweeperView } from '@cm/engine';
 import { useT } from '../lang.js';
+import { HOLD_MS, IDLE, litCells, mouse, moveCursor, pressKey, releaseKey, type Step } from '../sweeperInput.js';
 import { FLAG_SRC, MINE_SRC, NUMBER_COLORS } from '../theme.js';
 import { SevenSegment } from './SevenSegment.js';
 
 type Mood = 'smile' | 'worried' | 'cool' | 'dead';
-
-/** Cuanto hay que mantener el dedo para que cuente como bandera. */
-const HOLD_MS = 380;
 
 function Face({ mood }: { mood: Mood }) {
   return (
@@ -58,28 +56,96 @@ export interface SweeperBoardProps {
  */
 export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardProps) {
   const { t } = useT();
-  const [pressed, setPressed] = useState<number | null>(null);
-  const hold = useRef<{ timer: number; fired: boolean; touch: boolean }>({
-    timer: 0,
-    fired: false,
-    touch: false,
-  });
+  const active = onPlay !== undefined && view.status !== 'won' && view.status !== 'lost';
+  const grid = useRef<HTMLDivElement>(null);
+  const [pointer, setPointer] = useState(IDLE);
+  /** La casilla resaltada con el teclado, o `null` mientras se usa el raton. */
+  const [cursor, setCursor] = useState<number | null>(null);
+  /** La casilla que pisa el dedo. */
+  const [touched, setTouched] = useState<number | null>(null);
+  // El estado de verdad del raton: entre dos eventos seguidos puede no haber habido un pintado.
+  const state = useRef(IDLE);
+  const lastCell = useRef<number | null>(null);
+  const mouseAt = useRef('');
+  /** Shift+Enter sobre un numero, todavia sin soltar. */
+  const keyHeld = useRef(false);
+  const hold = useRef({ timer: 0, fired: false, touch: false });
 
-  // Se puede soltar en cualquier sitio, tambien fuera del tablero.
+  const apply = (step: Step): void => {
+    state.current = step.state;
+    setPointer(step.state);
+    if (step.op !== null && active) onPlay(step.op, step.cell);
+  };
+
+  // Se puede soltar en cualquier sitio, tambien fuera del tablero. Y las flechas valen sin haber
+  // pulsado antes en el, salvo que el foco este donde ya significan otra cosa.
+  const onRelease = (e: globalThis.MouseEvent): void => {
+    if (hold.current.touch || (!state.current.left && !state.current.right)) return;
+    const button = e.button === 2 ? 'right' : e.button === 0 ? 'left' : null;
+    if (button !== null) apply(mouse(state.current, { type: 'up', button, at: e.timeStamp }, view));
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (!active || e.ctrlKey || e.altKey || e.metaKey) return;
+    const target = e.target as Element;
+    if (target.closest('input:not([type=checkbox]), textarea, select, [role=menu], .game-over')) return;
+    const next = moveCursor(cursor ?? lastCell.current, e.key, view);
+    if (next !== null) {
+      e.preventDefault();
+      lastCell.current = next;
+      setCursor(next);
+      if (keyHeld.current) apply(mouse(state.current, { type: 'move', cell: next }, view));
+      grid.current?.focus({ preventScroll: true });
+      return;
+    }
+    // Enter es de quien tenga el foco: solo cuenta en el tablero.
+    if (e.key !== 'Enter' || cursor === null || target !== grid.current) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    const step = pressKey(cursor, e.shiftKey, view);
+    keyHeld.current = step.state.around;
+    apply(step);
+  };
+  const onKeyUp = (e: KeyboardEvent): void => {
+    if (e.key !== 'Enter' || !keyHeld.current) return;
+    keyHeld.current = false;
+    apply(releaseKey(state.current, view));
+  };
+  /** Sin foco no llegaria el aviso de que se solto la tecla. */
+  const onBlur = (): void => {
+    setCursor(null);
+    if (!keyHeld.current) return;
+    keyHeld.current = false;
+    apply({ state: IDLE, op: null, cell: null });
+  };
+  const onHold = (cell: number): void => {
+    if (active) onPlay('flag', cell);
+  };
+  const listeners = useRef({ onRelease, onKey, onKeyUp, onHold });
   useEffect(() => {
-    if (pressed === null) return;
-    const release = (): void => {
+    listeners.current = { onRelease, onKey, onKeyUp, onHold };
+  });
+  useEffect(() => {
+    const release = (e: globalThis.MouseEvent): void => listeners.current.onRelease(e);
+    const key = (e: KeyboardEvent): void => listeners.current.onKey(e);
+    const keyUp = (e: KeyboardEvent): void => listeners.current.onKeyUp(e);
+    const lift = (): void => {
       window.clearTimeout(hold.current.timer);
-      setPressed(null);
+      setTouched(null);
     };
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
+    window.addEventListener('mouseup', release);
+    window.addEventListener('keydown', key);
+    window.addEventListener('keyup', keyUp);
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
     return () => {
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
+      lift();
+      window.removeEventListener('mouseup', release);
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', keyUp);
+      window.removeEventListener('pointerup', lift);
+      window.removeEventListener('pointercancel', lift);
     };
-  }, [pressed]);
-  useEffect(() => () => window.clearTimeout(hold.current.timer), []);
+  }, []);
 
   const cellOf = (e: MouseEvent): number | null => {
     const el = (e.target as Element).closest<HTMLElement>('[data-cell]');
@@ -91,44 +157,74 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
     const touch = e.pointerType === 'touch';
     hold.current = { timer: 0, fired: false, touch };
     const cell = cellOf(e);
-    if (cell === null || !onPlay || e.button !== 0) return;
-    if (touch) {
-      hold.current.timer = window.setTimeout(() => {
-        hold.current.fired = true;
-        setPressed(null);
-        onPlay('flag', cell);
-      }, HOLD_MS);
-    }
-    setPressed(cell);
+    if (!touch || cell === null || !active) return;
+    setCursor(null);
+    setTouched(cell);
+    hold.current.timer = window.setTimeout(() => {
+      hold.current.fired = true;
+      setTouched(null);
+      // Con la partida al dia: en carrera el tablero puede haber cambiado mientras tanto.
+      listeners.current.onHold(cell);
+    }, HOLD_MS);
   };
 
+  /** Solo el dedo: el raton va por sus botones. */
   const onClick = (e: MouseEvent): void => {
+    if (!hold.current.touch) return;
     const cell = cellOf(e);
-    if (cell === null || !onPlay) return;
     // El dedo que acaba de poner una bandera no destapa al levantarse.
-    if (hold.current.fired) {
-      hold.current.fired = false;
+    if (hold.current.fired) hold.current.fired = false;
+    else if (cell !== null && active) onPlay(/\d/.test(view.cells[cell]) ? 'chord' : 'open', cell);
+  };
+
+  const onMouseDown = (e: MouseEvent): void => {
+    const cell = cellOf(e);
+    if (hold.current.touch || cell === null || !active) return;
+    if (e.button !== 0 && e.button !== 2) return;
+    setCursor(null);
+    lastCell.current = cell;
+    // En un Mac, Control y clic es el boton derecho, y no siempre avisa al soltarlo.
+    if (e.button === 0 && e.ctrlKey) {
+      if (!/\d/.test(view.cells[cell])) onPlay('flag', cell);
       return;
     }
-    onPlay(/\d/.test(view.cells[cell]) ? 'chord' : 'open', cell);
+    // `buttons` manda: si un boton se solto fuera de la ventana, aqui no se supo.
+    const known = { ...state.current, left: state.current.left && (e.buttons & 1) !== 0, right: state.current.right && (e.buttons & 2) !== 0 };
+    const button = e.button === 0 ? 'left' : 'right';
+    apply(mouse(known, { type: 'down', button, cell, at: e.timeStamp }, view));
   };
 
-  const onContextMenu = (e: MouseEvent): void => {
-    e.preventDefault();
+  const onMouseMove = (e: MouseEvent): void => {
+    if (hold.current.touch) return;
+    // El navegador repite el evento cuando cambia lo que hay debajo, sin que nadie mueva nada.
+    const at = `${e.clientX},${e.clientY}`;
+    if (at === mouseAt.current) return;
+    mouseAt.current = at;
     const cell = cellOf(e);
-    // En tactil el navegador tambien lo lanza al mantener pulsado: de eso ya se ocupa `hold`.
-    if (cell !== null && onPlay && !(hold.current.touch && pressed !== null) && !hold.current.fired) {
-      onPlay('flag', cell);
+    if (cell !== null) lastCell.current = cell;
+    if (cursor !== null) setCursor(null);
+    const { left, right, cell: before } = state.current;
+    if (!left && !right) return;
+    if (e.buttons === 0) apply({ state: IDLE, op: null, cell: null });
+    else if (cell !== before) apply(mouse(state.current, { type: 'move', cell }, view));
+  };
+
+  const onMouseLeave = (): void => {
+    if (state.current.left || state.current.right) {
+      apply(mouse(state.current, { type: 'move', cell: null }, view));
     }
   };
 
-  const over = view.status === 'won' || view.status === 'lost';
+  const lit = active ? litCells(pointer, view) : new Set<number>();
+  if (active && touched !== null) lit.add(touched);
+  const pressing = active && (touched !== null || pointer.left);
+
   const mood: Mood =
     view.status === 'lost'
       ? 'dead'
       : view.status === 'won'
         ? 'cool'
-        : pressed !== null
+        : pressing
           ? 'worried'
           : 'smile';
 
@@ -158,22 +254,32 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
           {seconds !== undefined && <SevenSegment value={seconds} label={t('sweeper.time')} />}
         </div>
         <div
-          className={`sweeper-cells${onPlay && !over ? '' : ' static'}`}
+          ref={grid}
+          className={`sweeper-cells${active ? '' : ' static'}${cursor === null ? '' : ' keys'}`}
+          tabIndex={onPlay ? 0 : undefined}
+          role="group"
+          aria-label={t('game.sweeper')}
           onPointerDown={onPointerDown}
           onClick={onClick}
-          onContextMenu={onContextMenu}
+          onMouseDown={onMouseDown}
+          onMouseMove={onMouseMove}
+          onMouseLeave={onMouseLeave}
+          onContextMenu={(e) => e.preventDefault()}
+          onBlur={onBlur}
         >
           {[...view.cells].map((c, cell) => (
             <div
               key={cell}
               data-cell={cell}
-              className={
-                c === '#' || c === 'F'
-                  ? `sw covered${pressed === cell && c === '#' ? ' pressed' : ''}`
-                  : c === 'X'
-                    ? 'sw exploded'
-                    : 'sw'
-              }
+              className={[
+                'sw',
+                c === '#' || c === 'F' ? 'covered' : '',
+                c === '#' && lit.has(cell) ? 'pressed' : '',
+                c === 'X' ? 'exploded' : '',
+                active && cell === cursor ? 'cursor' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               style={c >= '1' && c <= '8' ? { color: NUMBER_COLORS[Number(c)] } : undefined}
             >
               {c >= '1' && c <= '8' && c}

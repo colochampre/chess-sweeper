@@ -9,7 +9,7 @@ import {
   type SweeperSize,
   type SweeperState,
 } from '@cm/engine';
-import { playExplosion, playOutcome } from './sfx.js';
+import { playExplosion, playOutcome, playReveal } from './sfx.js';
 
 /**
  * El buscaminas individual (006 FR-4). Store aparte del de la partida: no comparte nada con el
@@ -61,9 +61,12 @@ export const useSweeper = create<SweeperGame>((set, get) => ({
       endedAt: isSweeperOver(board) ? now : null,
     });
     if (board.status === 'lost') playExplosion();
-    if (board.status === 'won') playOutcome('win');
+    else if (board.status === 'won') playOutcome('win');
+    else if (op !== 'flag') playReveal(opened(board) - opened(before.board));
   },
 }));
+
+const opened = (board: SweeperState): number => board.revealed.filter(Boolean).length;
 
 /** Segundos de partida, como los cuenta el buscaminas: el primero ya es el 1. */
 export function elapsedSeconds(

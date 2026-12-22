@@ -25,9 +25,7 @@ export interface BoardSize {
   ranks: number;
 }
 
-export interface GameConfig {
-  files: number;
-  ranks: number;
+export interface GameConfig extends BoardSize {
   /** Filas centrales donde pueden aparecer minas (se recorta para no tocar las filas de inicio). */
   mineRows: number;
   mineCount: number;

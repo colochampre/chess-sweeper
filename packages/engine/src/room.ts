@@ -10,7 +10,7 @@
  * incluye: para eso esta `viewFor`.
  */
 import { applyMove, canDeliverMate, createGame, toView } from './game.js';
-import { configFor } from './config.js';
+import { classicConfig, configFor } from './config.js';
 import { randomSeed } from './rng.js';
 import {
   RESUME_REFUSED_MESSAGE,
@@ -111,11 +111,13 @@ const newToken = (): string => crypto.randomUUID();
 
 const newGame = (settings: RoomSettings): GameState =>
   createGame(
-    configFor(settings.difficulty, {
-      files: settings.boardSize,
-      ranks: settings.boardSize,
-      seed: randomSeed(),
-    }),
+    settings.game === 'chess'
+      ? classicConfig()
+      : configFor(settings.difficulty, {
+          files: settings.boardSize,
+          ranks: settings.boardSize,
+          seed: randomSeed(),
+        }),
   );
 
 export function createRoom(code: string, settings: RoomSettings, now = Date.now()): RoomState {
@@ -537,8 +539,14 @@ export function absenceMsLeft(
 
 export const opponentOf = (color: Color): Color => (color === 'w' ? 'b' : 'w');
 
-export const isEmpty = (room: RoomState): boolean =>
+/** Lo que hace falta para saber si una sala esta vacia: vale para los dos tipos. */
+interface Occupancy {
+  seats: Partial<Record<Color, { connected: boolean }>>;
+  lastActivity: number;
+}
+
+export const isEmpty = (room: Occupancy): boolean =>
   Object.values(room.seats).every((s) => !s || !s.connected);
 
-export const isStale = (room: RoomState, now = Date.now(), ttl = ROOM_TTL_MS): boolean =>
+export const isStale = (room: Occupancy, now = Date.now(), ttl = ROOM_TTL_MS): boolean =>
   isEmpty(room) && now - room.lastActivity > ttl;

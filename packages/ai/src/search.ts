@@ -124,12 +124,10 @@ export function searchBestMove(pos: GameState, options: SearchOptions): SearchRe
   let bestScore = -Infinity;
   let alpha = -Infinity;
 
-  // Con ruido no se poda en la raiz: la comparacion final no usa el valor exacto.
-  const prune = options.noise === 0;
-
   for (const move of moves) {
     const risk = ctx.riskWeight * moveRisk(pos, move, ctx.belief);
-    const window = prune ? -alpha : Infinity;
+    // El ruido puede subir un valor hasta `noise`: solo se descarta lo que ni asi llegaria.
+    const window = options.noise - alpha;
     const raw = -negamax(childState(pos, move), options.depth - 1, -Infinity, window, 1, ctx) - risk;
     const value = options.noise > 0 ? raw + (options.rng.next() * 2 - 1) * options.noise : raw;
 

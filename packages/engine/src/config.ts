@@ -20,6 +20,9 @@ export const DEFAULT_CONFIG: GameConfig = {
   seed: 0,
 };
 
+/** Ajedrez sin minas (AC-201 de 006): el mismo motor con el campo vacio, siempre en 8x8. */
+export const classicConfig = (): GameConfig => ({ ...DEFAULT_CONFIG, mineRows: 0, mineCount: 0 });
+
 /**
  * Filas centrales que pueden contener minas. Se recorta para que nunca solapen
  * las dos filas de inicio de cada bando: al empezar, ninguna pieza esta sobre una mina.

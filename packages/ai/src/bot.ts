@@ -12,7 +12,15 @@ export interface BotOptions {
   level: Difficulty;
   /** Semilla para el ruido de los niveles bajos; si falta se deriva de la propia posicion. */
   seed?: number;
+  /**
+   * Azar minimo, en centipeones, que se suma aunque el nivel no lleve ruido. Sin minas la
+   * posicion inicial es siempre la misma, y sin esto la partida entera tambien lo seria.
+   */
+  variety?: number;
 }
+
+/** AC-204 de 006: desempata entre jugadas parecidas, no regala material. */
+export const CLASSIC_VARIETY = 15;
 
 interface LevelProfile {
   depth: number;
@@ -48,7 +56,7 @@ export function analyze(view: PlayerView, options: BotOptions): Analysis {
     depth: profile.depth,
     nodeBudget: profile.nodeBudget,
     riskWeight: profile.riskWeight,
-    noise: profile.noise,
+    noise: Math.max(profile.noise, options.variety ?? 0),
     belief,
     rng: createRng(seed >>> 0),
   });

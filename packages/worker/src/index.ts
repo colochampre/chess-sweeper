@@ -21,8 +21,10 @@ import {
   ROOM_TTL_MS,
   WS_PATH,
   absenceMsLeft,
+  createRace,
   createRoom,
   forfeitAbsent,
+  forfeitAbsentRace,
   generateRoomCode,
   matchKey,
   resolveMatch,
@@ -37,12 +39,18 @@ import {
   errorMessage,
   isRoomError,
   roomErrorMessage,
+  isRaceStale,
   isStale,
+  leaveRace,
   leaveRoom,
   markDisconnected,
+  markRaceDisconnected,
   opponentOf,
   parseIntent,
   playMove,
+  playRace,
+  raceAbsenceMsLeft,
+  raceViewFor,
   IP_RATE_LIMIT_KIND,
   ipRateLimitKey,
   ipRateLimitKindForParam,
@@ -54,7 +62,10 @@ import {
   forfeitTimeout,
   offerDraw,
   requestRematch,
+  resumeRaceSeat,
   resumeSeat,
+  setRaceReady,
+  takeRaceSeat,
   takeSeat,
   viewFor,
   type ClientMessage,
@@ -62,6 +73,7 @@ import {
   type GameEvent,
   type MatchOutcome,
   type QueueEntry,
+  type RaceRoom,
   type RoomState,
   type ServerMessage,
 } from '@cm/engine';
@@ -88,6 +100,11 @@ export interface Env {
 const MAX_MESSAGE_BYTES = 4 * 1024;
 /** Mensajes por ventana y CONEXION. El ajedrez es por turnos: esto sobra de largo. */
 const RATE_LIMIT = { messages: 40, windowMs: 10_000 };
+/**
+ * En una carrera no hay turnos: cada casilla y cada bandera es un mensaje, y un jugador rapido
+ * pasa de cinco por segundo. Con el limite del ajedrez se le cortaria la conexion por jugar bien.
+ */
+const RACE_RATE_LIMIT = { messages: 250, windowMs: 10_000 };
 
 /** Longitud real en bytes: `String.length` cuenta unidades UTF-16, no bytes. */
 const utf8Bytes = (text: string): number => new TextEncoder().encode(text).byteLength;
@@ -275,6 +292,8 @@ export default {
 
 export class Room implements DurableObject {
   private room: RoomState | null = null;
+  /** La sala, si es una carrera de buscaminas (006 FR-5). Como mucho existe una de las dos. */
+  private race: RaceRoom | null = null;
   /** Marcas de tiempo de los ultimos mensajes, por conexion. */
   private recent = new Map<string, number[]>();
 
@@ -286,11 +305,13 @@ export class Room implements DurableObject {
     // la partida antes de atender nada.
     void this.ctx.blockConcurrencyWhile(async () => {
       this.room = (await this.ctx.storage.get<RoomState>('room')) ?? null;
+      this.race = (await this.ctx.storage.get<RaceRoom>('race')) ?? null;
     });
   }
 
   private async save(): Promise<void> {
     if (this.room !== null) await this.ctx.storage.put('room', this.room);
+    if (this.race !== null) await this.ctx.storage.put('race', this.race);
     await this.ctx.storage.setAlarm(this.nextAlarmAt());
   }
 
@@ -300,6 +321,13 @@ export class Room implements DurableObject {
    * basta con volver a tiempo de limpiar la sala.
    */
   private nextAlarmAt(now = Date.now()): number {
+    if (this.race !== null) {
+      // La cuenta atras no necesita alarma: que haya terminado se deduce de la hora.
+      const left = (['w', 'b'] as const)
+        .map((color) => raceAbsenceMsLeft(this.race!, color, now))
+        .filter((ms): ms is number => ms !== null);
+      if (left.length > 0) return now + Math.min(...left) + 1_000;
+    }
     if (this.room !== null && this.room.game.status === 'playing') {
       const deadlines: number[] = [];
       // El plazo de ausencia sale de `absenceMsLeft` y no de una cuenta propia. Calcularlo
@@ -333,7 +361,7 @@ export class Room implements DurableObject {
    * con el mismo color, y mandarle a el la presencia dejaria al rival viendo "Esperando".
    */
   private socketFor(color: Color): WebSocket | undefined {
-    const session = this.room?.seats[color]?.session;
+    const session = (this.race ?? this.room)?.seats[color]?.session;
     if (session === undefined) return undefined;
     return this.ctx.getWebSockets().find((ws) => this.attachmentOf(ws)?.session === session);
   }
@@ -413,6 +441,16 @@ export class Room implements DurableObject {
     }
   }
 
+  /** La carrera entera a cada uno, desde su lado. */
+  private broadcastRace(): void {
+    if (this.race === null) return;
+    for (const color of ['w', 'b'] as const) {
+      if (this.race.seats[color]) {
+        this.send(color, { t: 'race', race: raceViewFor(this.race, color) });
+      }
+    }
+  }
+
   /** Error de usuario: se acepta el socket solo para poder explicarlo y se cierra. */
   private refuse(error: ServerMessage): Response {
     return refuseSocket(error);
@@ -426,8 +464,9 @@ export class Room implements DurableObject {
    * que no sabe que existen los WebSockets.
    */
   private async dropFromQueue(): Promise<void> {
-    if (this.room === null) return;
-    await queueStub(this.env, { op: 'drop', code: this.room.code });
+    const code = (this.race ?? this.room)?.code;
+    if (code === undefined) return;
+    await queueStub(this.env, { op: 'drop', code });
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -436,10 +475,11 @@ export class Room implements DurableObject {
     if (intent === null) return new Response('Parametros invalidos', { status: 400 });
 
     if (intent.a === 'create') {
-      if (this.room !== null) return new Response('Codigo ocupado', { status: 409 });
+      if (this.room !== null || this.race !== null) return new Response('Codigo ocupado', { status: 409 });
       const code = url.searchParams.get('code');
       if (code === null) return new Response('Falta el codigo', { status: 400 });
-      this.room = createRoom(code, intent);
+      if (intent.game === 'race') this.race = createRace(code, intent.level);
+      else this.room = createRoom(code, intent);
     }
 
     // Un emparejamiento que llega a una sala que ya no existe, o que ya se lleno, no es un
@@ -448,7 +488,7 @@ export class Room implements DurableObject {
     const routable = url.searchParams.get('match') === '1';
     const unavailable = (): Response => new Response('Sala no disponible', { status: 409 });
 
-    if (this.room === null) {
+    if (this.room === null && this.race === null) {
       if (routable) return unavailable();
       // `resume` contesta lo mismo que un token equivocado (RESUME_REFUSED_MESSAGE): que la
       // sala no exista no puede distinguirse desde fuera de que exista con otro asiento.
@@ -461,9 +501,13 @@ export class Room implements DurableObject {
     }
 
     const seat =
-      intent.a === 'resume'
-        ? resumeSeat(this.room, intent.token)
-        : takeSeat(this.room);
+      this.race !== null
+        ? intent.a === 'resume'
+          ? resumeRaceSeat(this.race, intent.token)
+          : takeRaceSeat(this.race)
+        : intent.a === 'resume'
+          ? resumeSeat(this.room!, intent.token)
+          : takeSeat(this.room!);
     if (isRoomError(seat)) return routable ? unavailable() : this.refuse(roomErrorMessage(seat));
 
     // La sala acaba de llenarse: deja de estar disponible para el siguiente que pida rival.
@@ -485,29 +529,38 @@ export class Room implements DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ color: seat.color, session: seat.session } satisfies Attachment);
 
-    server.send(
-      encode({
-        t: 'seated',
-        code: this.room.code,
-        color: seat.color,
-        token: seat.token,
-        view: viewFor(this.room, seat.color),
-      }),
-    );
-    this.broadcastPresence();
-    this.broadcastClock();
+    if (this.race !== null) {
+      server.send(encode({ t: 'race-seated', code: this.race.code, token: seat.token }));
+      this.broadcastRace();
+    } else {
+      server.send(encode(this.seatedMessage(this.room!, seat.color, seat.token)));
+      this.broadcastPresence();
+      this.broadcastClock();
+    }
     await this.save();
 
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  private seatedMessage(room: RoomState, color: Color, token: string): ServerMessage {
+    return {
+      t: 'seated',
+      code: room.code,
+      color,
+      token,
+      game: room.settings.game ?? 'mined',
+      view: viewFor(room, color),
+    };
+  }
+
   /** Por conexion: si el contador fuera de la sala, pasarse uno desconectaria al otro. */
   private rateLimited(session: string): boolean {
     const now = Date.now();
-    const marks = (this.recent.get(session) ?? []).filter((t) => now - t < RATE_LIMIT.windowMs);
+    const limit = this.race !== null ? RACE_RATE_LIMIT : RATE_LIMIT;
+    const marks = (this.recent.get(session) ?? []).filter((t) => now - t < limit.windowMs);
     marks.push(now);
     this.recent.set(session, marks);
-    return marks.length > RATE_LIMIT.messages;
+    return marks.length > limit.messages;
   }
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -518,7 +571,7 @@ export class Room implements DurableObject {
     }
 
     const attachment = this.attachmentOf(ws);
-    if (attachment === null || this.room === null) {
+    if (attachment === null || (this.room === null && this.race === null)) {
       return ws.send(encode(errorMessage(NOT_IN_ROOM_MESSAGE, 'not-in-room')));
     }
     if (this.rateLimited(attachment.session)) return ws.close(1008, 'Demasiados mensajes');
@@ -530,6 +583,9 @@ export class Room implements DurableObject {
     } catch {
       return ws.send(encode(errorMessage(BAD_MESSAGE_MESSAGE, 'bad-message')));
     }
+
+    if (this.race !== null) return this.raceMessage(ws, this.race, color, message);
+    if (this.room === null) return;
 
     switch (message?.t) {
       case 'move': {
@@ -602,13 +658,7 @@ export class Room implements DurableObject {
           if (this.room.seats[next]?.session !== current.session) continue;
           socket.serializeAttachment({ color: next, session: current.session } satisfies Attachment);
           socket.send(
-            encode({
-              t: 'seated',
-              code: this.room.code,
-              color: next,
-              token: this.room.seats[next]?.token ?? '',
-              view: viewFor(this.room, next),
-            }),
+            encode(this.seatedMessage(this.room, next, this.room.seats[next]?.token ?? '')),
           );
         }
         // Partida nueva: relojes a cero y en marcha (AC-1411).
@@ -632,14 +682,46 @@ export class Room implements DurableObject {
     }
   }
 
+  private async raceMessage(
+    ws: WebSocket,
+    race: RaceRoom,
+    color: Color,
+    message: ClientMessage,
+  ): Promise<void> {
+    switch (message?.t) {
+      case 'ready':
+        if (!setRaceReady(race, color, message.ready === true)) return;
+        break;
+      case 'sweep':
+        // Una accion que no hace nada no es un error: pulsar una casilla que se acaba de abrir
+        // es lo normal con dos clics seguidos, y el tablero que el jugador ve ya es el bueno.
+        if (!playRace(race, color, message.op, message.cell)) return;
+        break;
+      case 'leave':
+        leaveRace(race, color);
+        ws.close(1000, 'Salida voluntaria');
+        break;
+      default:
+        return ws.send(encode(errorMessage(UNKNOWN_MESSAGE_MESSAGE, 'unknown-message')));
+    }
+    this.broadcastRace();
+    await this.save();
+  }
+
   async webSocketClose(ws: WebSocket): Promise<void> {
     const attachment = this.attachmentOf(ws);
-    if (attachment === null || this.room === null) return;
+    if (attachment === null || (this.room === null && this.race === null)) return;
     // Quien esperaba rival deja de estar disponible ahora, no cuando caduque la entrada
     // (AC-301 y AC-302 de 005). Si la sala ya estaba llena, esto no encuentra nada.
     await this.dropFromQueue();
     // Si esta conexion ya habia sido reemplazada por otra, su cierre no significa nada.
     this.recent.delete(attachment.session);
+    if (this.race !== null) {
+      if (!markRaceDisconnected(this.race, attachment.color, attachment.session)) return;
+      this.broadcastRace();
+      return this.save();
+    }
+    if (this.room === null) return;
     if (!markDisconnected(this.room, attachment.color, attachment.session)) return;
     this.broadcastPresence();
     // La ausencia para el reloj (AC-1408). `save` reprograma la alarma, que con el reloj
@@ -657,6 +739,17 @@ export class Room implements DurableObject {
    * nadie, borrar el almacenamiento en vez de dejarlo ahi para siempre.
    */
   async alarm(): Promise<void> {
+    if (this.race !== null) {
+      if (forfeitAbsentRace(this.race)) {
+        this.broadcastRace();
+        return this.save();
+      }
+      if (!isRaceStale(this.race)) {
+        await this.ctx.storage.setAlarm(this.nextAlarmAt());
+        return;
+      }
+      this.race = null;
+    }
     if (this.room !== null) {
       const out = forfeitTimeout(this.room);
       if (out !== null) {

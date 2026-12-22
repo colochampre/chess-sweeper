@@ -5,15 +5,17 @@
  * Regla de oro: el servidor es la autoridad. Guarda el `GameState` completo (con las minas)
  * y solo envia `PlayerView`, de modo que ningun cliente puede leer donde estan las minas.
  */
-import type { Color, Difficulty, GameEvent, Move, PlayerView } from './types.js';
+import type { ChessGame, Color, Difficulty, GameEvent, Move, PlayerView } from './types.js';
 import { isTimeControl, type TimeControl } from './clock.js';
+import { isSweeperLevel, type SweeperLevel, type SweeperOp } from './sweeper.js';
+import type { RaceView } from './race.js';
 
 /**
  * Version del formato del cable. Viaja en la URL de la conexion y el servidor solo acepta la
  * suya: si fuera solo un numero documentado, un cliente viejo contra un servidor nuevo no se
  * rechazaria, se rompería raro. Se sube cada vez que cambian `ClientMessage` o `ServerMessage`.
  */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 /** Parametro de la query donde viaja la version. */
 export const PROTOCOL_PARAM = 'v';
@@ -75,12 +77,20 @@ export const isProtocolCurrent = (params: URLSearchParams): boolean =>
   params.get(PROTOCOL_PARAM) === String(PROTOCOL_VERSION);
 
 export interface RoomSettings {
+  /** Con minas o sin ellas. Sin decirlo es el combinado, que es lo que eran todas las salas. */
+  game?: ChessGame;
   difficulty: Difficulty;
   boardSize: number;
   /** Color que quiere el anfitrion; 'random' lo decide el servidor. */
   hostColor: Color | 'random';
   /** Control de tiempo. Sin el se juega sin reloj, que es lo que hacian todas las salas. */
   timeControl?: TimeControl;
+}
+
+/** Una sala de carrera de buscaminas. El tamano sale del nivel. */
+export interface RaceSettings {
+  game: 'race';
+  level: SweeperLevel;
 }
 
 /**
@@ -90,12 +100,14 @@ export interface RoomSettings {
  */
 export type ConnectIntent =
   | ({ a: 'create' } & RoomSettings)
+  | ({ a: 'create' } & RaceSettings)
   /**
    * Pedir rival. Se resuelve a `create` o a `join` en el enrutado y antes del apreton de
    * manos (AC-202 de 005): con `match` todavia no hay codigo que mirar, y el Worker tiene
    * que saber a que Durable Object mandar la conexion antes de aceptarla.
    */
   | ({ a: 'match' } & RoomSettings)
+  | ({ a: 'match' } & RaceSettings)
   | { a: 'join'; code: string }
   | { a: 'resume'; code: string; token: string };
 
@@ -111,11 +123,15 @@ export type ClientMessage =
   /** Ofrecer tablas y aceptarlas son el mismo mensaje: se acuerdan cuando lo mandan los dos. */
   | { t: 'draw' }
   | { t: 'draw-decline' }
-  | { t: 'leave' };
+  | { t: 'leave' }
+  /** Carrera: listo para empezar, o para la revancha. */
+  | { t: 'ready'; ready: boolean }
+  /** Carrera: una accion sobre el tablero propio. */
+  | { t: 'sweep'; op: SweeperOp; cell: number };
 
 export type ServerMessage =
   /** Asiento asignado. `token` sirve para reconectar tras una caida. */
-  | { t: 'seated'; code: string; color: Color; token: string; view: PlayerView }
+  | { t: 'seated'; code: string; color: Color; token: string; game: ChessGame; view: PlayerView }
   /** Resincronizacion completa: al entrar, al reconectar y despues de cada revancha. */
   | { t: 'sync'; view: PlayerView }
   /** Un movimiento aplicado: primero se reproduce la animacion, luego manda `view`. */
@@ -137,6 +153,10 @@ export type ServerMessage =
    * maquinas no tienen por que coincidir.
    */
   | { t: 'clock'; left: Record<Color, number>; running: Color | null }
+  /** Asiento en una carrera. El estado llega aparte, en el `race` que lo sigue. */
+  | { t: 'race-seated'; code: string; token: string }
+  /** Estado completo de la carrera. Se manda entero en cada cambio: no hay nada que resincronizar. */
+  | { t: 'race'; race: RaceView }
   /**
    * `message` sigue viajando escrito (en espanol) para los clientes que no conocen `code`.
    * `code` es opcional en el tipo porque un servidor viejo no lo manda; `n` acompana a
@@ -191,6 +211,12 @@ export function parseIntent(params: URLSearchParams): ConnectIntent | null {
   // `create` y `match` piden lo mismo: los ajustes de la sala. `match` no trae codigo
   // porque todavia no hay ninguno, y por eso se valida igual que `create`.
   if (a === 'create' || a === 'match') {
+    const game = params.get('game') ?? 'mined';
+    if (game === 'race') {
+      const level = params.get('level');
+      return isSweeperLevel(level) ? { a, game, level } : null;
+    }
+    if (game !== 'mined' && game !== 'chess') return null;
     const difficulty = params.get('difficulty');
     const hostColor = params.get('hostColor');
     const boardSize = Number(params.get('boardSize'));
@@ -200,7 +226,12 @@ export function parseIntent(params: URLSearchParams): ConnectIntent | null {
     // Sin control de tiempo se juega sin reloj, que es lo que hacian todas las salas.
     const timeControl = params.get('timeControl') ?? 'none';
     if (!isTimeControl(timeControl)) return null;
-    return { a, difficulty, boardSize, hostColor, timeControl };
+    // El ajedrez es de 8x8 y sin minas pida lo que pida el cliente (AC-202 de 006).
+    if (game === 'chess') {
+      return { a, game, difficulty: 'normal', boardSize: 8, hostColor, timeControl };
+    }
+    const settings: RoomSettings = { difficulty, boardSize, hostColor, timeControl };
+    return a === 'create' ? { a, ...settings } : { a, ...settings };
   }
 
   const code = normalizeRoomCode(params.get('code') ?? '');

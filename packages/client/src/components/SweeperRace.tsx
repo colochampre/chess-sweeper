@@ -3,7 +3,7 @@ import type { RacePhase, RaceSideView } from '@cm/engine';
 import { useGame } from '../store.js';
 import { useT } from '../lang.js';
 import type { Key } from '../i18n.js';
-import { canSweep, countdownNumber, phaseNow, raceStatus, readyLabel, sideNote } from '../race.js';
+import { canPeek, canSweep, countdownNumber, phaseNow, raceStatus, readyLabel, sideNote } from '../race.js';
 import { ConfirmLeave } from './ConfirmLeave.js';
 import { useSecondsLeft } from './Hud.js';
 import { SweeperBoard, type SweeperBoardProps } from './SweeperBoard.js';
@@ -22,12 +22,39 @@ function useCountdownClock(startsAt: number | null): number {
   return startsAt === null ? now : Math.max(now, Date.now());
 }
 
+/** El nombre y lo que haya que decir de ese jugador: listo, exploto, se fue. */
+function SideName({
+  name,
+  side,
+  phase,
+  secondsLeft = null,
+}: {
+  name: Key;
+  side: RaceSideView;
+  phase: RacePhase;
+  secondsLeft?: number | null;
+}) {
+  const { t } = useT();
+  const note = sideNote(side, phase);
+  return (
+    <>
+      <strong>{t(name)}</strong>
+      {note !== null && (
+        <span className={`note${note === 'race.side.ready' ? ' on' : ''}`}>
+          {t(note)}
+          {secondsLeft !== null && ` (${secondsLeft}s)`}
+        </span>
+      )}
+    </>
+  );
+}
+
 function Side({
   name,
   side,
   phase,
   winner,
-  secondsLeft = null,
+  secondsLeft,
   onPlay,
 }: {
   name: Key;
@@ -38,17 +65,10 @@ function Side({
   onPlay?: SweeperBoardProps['onPlay'];
 }) {
   const { t } = useT();
-  const note = sideNote(side, phase);
   return (
-    <section className={`race-side${winner ? ' winner' : ''}`} aria-label={t(name)}>
+    <section className={`race-side ${name === 'side.you' ? 'you' : 'rival'}${winner ? ' winner' : ''}`} aria-label={t(name)}>
       <div className="race-name">
-        <strong>{t(name)}</strong>
-        {note !== null && (
-          <span className={`note${note === 'race.side.ready' ? ' on' : ''}`}>
-            {t(note)}
-            {secondsLeft !== null && ` (${secondsLeft}s)`}
-          </span>
-        )}
+        <SideName name={name} side={side} phase={phase} secondsLeft={secondsLeft} />
       </div>
       <SweeperBoard view={side.board} onPlay={onPlay} />
     </section>
@@ -62,6 +82,12 @@ export function SweeperRace() {
   const race = s.race;
   const now = useCountdownClock(race?.startsAt ?? null);
   const secondsLeft = useSecondsLeft(s.online.opponentDeadline);
+  const [peek, setPeek] = useState(false);
+  const peekable = race !== null && canPeek(race.view, phaseNow(race, now));
+  // La revancha devuelve al tablero propio: no se empieza mirando el del otro.
+  useEffect(() => {
+    if (!peekable) setPeek(false);
+  }, [peekable]);
   if (race === null) return null;
 
   const { view } = race;
@@ -99,7 +125,20 @@ export function SweeperRace() {
 
       {s.error && <div className="panel error">{t(s.error)}</div>}
 
-      <div className="race-split">
+      {/* En un telefono se ve un tablero cada vez: el propio, y el del rival cuando ya no
+          distrae (AC-514 de 006). En ancho estan los dos y esto no aparece. */}
+      {view.rival !== null && (
+        <div className="race-tabs" role="group">
+          <button aria-pressed={!peek} onClick={() => setPeek(false)}>
+            <SideName name="side.you" side={view.you} phase={phase} />
+          </button>
+          <button aria-pressed={peek} disabled={!peekable} onClick={() => setPeek(true)}>
+            <SideName name="side.rival" side={view.rival} phase={phase} secondsLeft={secondsLeft} />
+          </button>
+        </div>
+      )}
+
+      <div className={`race-split${peek && peekable ? ' peeking' : ''}`}>
         <Side
           name="side.you"
           side={view.you}

@@ -30,6 +30,8 @@ export function resolveLang(saved: string | null | undefined, navigatorLang: str
 const es = {
   // --- Cabecera ---
   'app.title': 'Ajedrez Minado',
+  'rail.open': 'Abrir opciones',
+  'rail.close': 'Cerrar opciones',
   'lang.switch': 'Cambiar a ingles',
 
   // --- Juegos ---
@@ -41,19 +43,16 @@ const es = {
   'game.sweeper.hint': 'Individual o carrera contra un rival',
 
   // --- Ajedrez ---
-  'chess.help': 'Ajedrez clasico: sin minas y con todas las reglas de siempre.',
   'chess.promote': 'Elegir la pieza al coronar',
 
   // --- Buscaminas ---
   'sweeper.level': 'Cantidad de minas',
   'sweeper.mines': '{count} minas',
-  'sweeper.solo': 'Jugar solo',
-  'sweeper.soloHint': 'Contra el cronometro.',
   'sweeper.raceMatch': 'Carrera online',
   'sweeper.raceMatchHint': 'Te buscamos un rival: gana el primero que limpia su tablero',
   'sweeper.raceFriend': 'Carrera con un amigo',
-  'sweeper.help':
-    'Clic: destapar. Clic derecho, o mantener pulsado: bandera. Clic en un numero con sus banderas puestas: destapar el resto.',
+  'sweeper.help': 'Clic: destapar. Clic derecho o mantener: bandera.',
+  'sweeper.helpChord': 'Clic en un numero: destapar alrededor.',
   'sweeper.won': 'Tablero limpio en {secs} s.',
   'sweeper.lost': 'Pisaste una mina.',
   'sweeper.restart': 'Reiniciar',
@@ -116,8 +115,7 @@ const es = {
 
   // --- Menu ---
   'menu.mineCount': '{count} minas',
-  'menu.mineHelp':
-    'escondidas en las {rows} filas del medio. La pieza que pise una se lleva por delante todo lo que tenga alrededor.',
+  'menu.mineHelp': 'escondidas en el centro. La que pises explota con todo alrededor.',
   'menu.resume.title': 'Tenes una partida sin terminar',
   'menu.resume.button': 'Volver a mi partida',
   'menu.resume.room': 'Sala',
@@ -237,7 +235,6 @@ const es = {
   'balance.kingImmune': 'Rey inmune a las minas',
   'balance.seed': 'Semilla',
   'balance.apply': 'Aplicar',
-  'balance.hint': 'Para medir de verdad, usa el simulador headless:',
 
   // --- Errores del cliente ---
   'err.connect': 'No se pudo conectar con el servidor.',
@@ -271,6 +268,8 @@ export type Key = keyof typeof es;
  */
 const en: Record<Key, string> = {
   'app.title': 'Chess Minesweeper',
+  'rail.open': 'Open options',
+  'rail.close': 'Close options',
   'lang.switch': 'Switch to Spanish',
 
   'game.pick': 'Choose game: {game}',
@@ -280,18 +279,15 @@ const en: Record<Key, string> = {
   'game.sweeper': 'Minesweeper',
   'game.sweeper.hint': 'Solo, or race an opponent',
 
-  'chess.help': 'Classic chess: no mines, and all the usual rules.',
   'chess.promote': 'Choose the promotion piece',
 
   'sweeper.level': 'Number of mines',
   'sweeper.mines': '{count} mines',
-  'sweeper.solo': 'Play solo',
-  'sweeper.soloHint': 'Against the clock.',
   'sweeper.raceMatch': 'Online race',
   'sweeper.raceMatchHint': "We'll find you an opponent: first to clear their board wins",
   'sweeper.raceFriend': 'Race a friend',
-  'sweeper.help':
-    'Click: uncover. Right click, or press and hold: flag. Click a number with all its flags placed: uncover the rest.',
+  'sweeper.help': 'Click: uncover. Right click or hold: flag.',
+  'sweeper.helpChord': 'Click a number: uncover around it.',
   'sweeper.won': 'Board cleared in {secs} s.',
   'sweeper.lost': 'You hit a mine.',
   'sweeper.restart': 'Restart',
@@ -349,8 +345,7 @@ const en: Record<Key, string> = {
   'difficulty.hard': 'Hard',
 
   'menu.mineCount': '{count} mines',
-  'menu.mineHelp':
-    'hidden in the {rows} middle ranks. A piece that steps on one takes out everything around it.',
+  'menu.mineHelp': 'hidden in the middle. Step on one and everything around it blows up.',
   'menu.resume.title': 'You have an unfinished game',
   'menu.resume.button': 'Back to my game',
   'menu.resume.room': 'Room',
@@ -463,7 +458,6 @@ const en: Record<Key, string> = {
   'balance.kingImmune': 'King immune to mines',
   'balance.seed': 'Seed',
   'balance.apply': 'Apply',
-  'balance.hint': 'To measure for real, use the headless simulator:',
 
   'err.connect': 'Could not connect to the server.',
   'err.badCode': '"{code}" is not a valid room code: it is 6 characters.',

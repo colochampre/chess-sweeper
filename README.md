@@ -7,7 +7,7 @@ vuela por los aires con todo lo que tenga alrededor, sea tuyo o del rival.
 Tambien se pueden jugar los dos originales por separado: el icono del titulo despliega los tres
 juegos.
 
-![estado](https://img.shields.io/badge/tests-331%20verdes-brightgreen)
+![estado](https://img.shields.io/badge/tests-334%20verdes-brightgreen)
 
 ## Como se juega
 
@@ -80,6 +80,9 @@ El **buscaminas** se juega con 10 minas (9x9), 40 (16x16) o 99 (16x30):
 - **Individual**, contra el cronometro. La cara reinicia la partida.
 - **Carrera online**, a pantalla partida. Los dos pulsan Listo, cuenta atras de 3 segundos y gana
   el primero que limpia su tablero. Si uno explota el otro sigue; si explotan los dos, empate.
+
+El individual se juega en el propio menu, sin empezar nada. En un telefono las opciones van en un
+cajon lateral, y en la carrera se ve un tablero cada vez.
 
 Clic destapa, clic derecho o mantener pulsado pone una bandera, y clic en un numero que ya tiene
 sus banderas destapa el resto.

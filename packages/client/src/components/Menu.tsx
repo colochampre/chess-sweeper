@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   DEFAULT_CONFIG,
-  mineRowRange,
   type Color,
   type Difficulty,
   type RoomSettings,
@@ -15,6 +14,7 @@ import { previewScene } from '../boardScene.js';
 import { BoardView } from './BoardView.js';
 import { TableView, openingSides } from './Table.js';
 import { JoinRow, ResumePanel } from './MenuParts.js';
+import { Rail } from './Rail.js';
 import {
   DEFAULT_BOT_LEVEL,
   DEFAULT_CLOCK_ON,
@@ -38,6 +38,7 @@ export function Menu() {
   const [botLevel, setBotLevel] = useState<Difficulty>(DEFAULT_BOT_LEVEL);
   const [color, setColor] = useState<Color | 'random'>(DEFAULT_COLOR);
   const [timeControl, setTimeControl] = useState<TimeControl>(DEFAULT_TIME_CONTROL);
+  const [tweaksOpen, setTweaksOpen] = useState(false);
   const [clockOn, setClockOn] = useState(DEFAULT_CLOCK_ON);
 
   const savedSeat = loadSeat();
@@ -51,8 +52,6 @@ export function Menu() {
   // Lo que se pide de verdad: el control elegido, o ninguno si el reloj esta apagado.
   const clock: TimeControl = clockOn ? timeControl : 'none';
   const sides = openingSides(clock, yourColor);
-  const { start, end } = mineRowRange(scene.config);
-  const mineRows = Math.max(0, end - start + 1);
 
   const settings: RoomSettings = {
     game,
@@ -69,24 +68,35 @@ export function Menu() {
     startLocal({ mode, difficulty, botLevel, humanColor: pickColor(), boardSize: BOARD_SIZE });
 
   return (
-    <div className="app-body">
+    <div className="app-body with-table">
       <div className="stage">
         <TableView {...sides}>
           <BoardView scene={scene} />
         </TableView>
-        <p className="stage-caption">
-          {game === 'chess' ? (
-            t('chess.help')
-          ) : (
-            <>
-              <strong>{t('menu.mineCount', { count: scene.config.mineCount })}</strong>{' '}
-              {t('menu.mineHelp', { rows: mineRows })}
-            </>
-          )}
-        </p>
+        {/* En un telefono el riel es un cajon cerrado: empezar no puede estar escondido. */}
+        <div className="stage-foot">
+          <div className="narrow-only dock">
+            {error && <div className="panel error">{t(error)}</div>}
+            {savedSeat ? (
+              <ResumePanel seat={savedSeat} />
+            ) : (
+              <button className="start" onClick={() => matchOnline(settings)}>
+                {t('menu.start')}
+              </button>
+            )}
+          </div>
+          <p className="stage-caption">
+            {game === 'mined' && (
+              <>
+                <strong>{t('menu.mineCount', { count: scene.config.mineCount })}</strong>{' '}
+                {t('menu.mineHelp')}
+              </>
+            )}
+          </p>
+        </div>
       </div>
 
-      <div className="rail">
+      <Rail>
         {error && <div className="panel error">{t(error)}</div>}
 
         {savedSeat && <ResumePanel seat={savedSeat} />}
@@ -159,62 +169,74 @@ export function Menu() {
           </div>
 
           {/* AC-302: abren plegadas y con su valor puesto. Se puede jugar sin abrirlas. */}
-          <details className="tweaks">
-            <summary>{t('menu.options')}</summary>
+          <div className={`tweaks${tweaksOpen ? ' open' : ''}`}>
+            <button
+              type="button"
+              className="tweaks-toggle"
+              aria-expanded={tweaksOpen}
+              aria-controls="tweaks"
+              onClick={() => setTweaksOpen(!tweaksOpen)}
+            >
+              {t('menu.options')}
+            </button>
+            {/* No es un <details>: su apertura solo se puede animar en algunos navegadores. */}
+            <div className="tweaks-body" id="tweaks">
+              <div>
+                {game === 'mined' && (
+                  <section>
+                    <h2>{t('menu.mines')}</h2>
+                    <div className="options row">
+                      {DIFFICULTIES.map((d) => (
+                        <button
+                          key={d.value}
+                          className={`option${difficulty === d.value ? ' active' : ''}`}
+                          onClick={() => setDifficulty(d.value)}
+                        >
+                          <strong>{t(d.label)}</strong>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
 
-            {game === 'mined' && (
-              <section>
-                <h2>{t('menu.mines')}</h2>
-                <div className="options row">
-                  {DIFFICULTIES.map((d) => (
-                    <button
-                      key={d.value}
-                      className={`option${difficulty === d.value ? ' active' : ''}`}
-                      onClick={() => setDifficulty(d.value)}
-                    >
-                      <strong>{t(d.label)}</strong>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
+                <section>
+                  <h2>{t('menu.color')}</h2>
+                  <div className="options row">
+                    {(['w', 'b', 'random'] as const).map((value) => (
+                      <button
+                        key={value}
+                        className={`option${color === value ? ' active' : ''}`}
+                        onClick={() => setColor(value)}
+                      >
+                        {value === 'random' ? (
+                          <strong>{t('menu.colorRandom')}</strong>
+                        ) : (
+                          <img className="swatch" src={pieceSrc('k', value)} alt="" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </section>
 
-            <section>
-              <h2>{t('menu.color')}</h2>
-              <div className="options row">
-                {(['w', 'b', 'random'] as const).map((value) => (
-                  <button
-                    key={value}
-                    className={`option${color === value ? ' active' : ''}`}
-                    onClick={() => setColor(value)}
-                  >
-                    {value === 'random' ? (
-                      <strong>{t('menu.colorRandom')}</strong>
-                    ) : (
-                      <img className="swatch" src={pieceSrc('k', value)} alt="" />
-                    )}
-                  </button>
-                ))}
+                <section>
+                  <h2>{t('menu.botStrength')}</h2>
+                  <div className="options row">
+                    {DIFFICULTIES.map((d) => (
+                      <button
+                        key={d.value}
+                        className={`option${botLevel === d.value ? ' active' : ''}`}
+                        onClick={() => setBotLevel(d.value)}
+                      >
+                        <strong>{t(d.label)}</strong>
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </div>
-            </section>
-
-            <section>
-              <h2>{t('menu.botStrength')}</h2>
-              <div className="options row">
-                {DIFFICULTIES.map((d) => (
-                  <button
-                    key={d.value}
-                    className={`option${botLevel === d.value ? ' active' : ''}`}
-                    onClick={() => setBotLevel(d.value)}
-                  >
-                    <strong>{t(d.label)}</strong>
-                  </button>
-                ))}
-              </div>
-            </section>
-          </details>
+            </div>
+          </div>
         </fieldset>
-      </div>
+      </Rail>
     </div>
   );
 }

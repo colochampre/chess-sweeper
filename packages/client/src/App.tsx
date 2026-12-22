@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import { Table } from './components/Table.js';
-import { Hud } from './components/Hud.js';
+import { Hud, StatusLine } from './components/Hud.js';
 import { Menu } from './components/Menu.js';
 import { Lobby } from './components/Lobby.js';
 import { BalancePanel } from './components/BalancePanel.js';
 import { LangToggle } from './components/LangToggle.js';
 import { GameSwitch } from './components/GameSwitch.js';
 import { SweeperMenu } from './components/SweeperMenu.js';
-import { SweeperSolo } from './components/SweeperSolo.js';
 import { SweeperRace } from './components/SweeperRace.js';
+import { Rail, RailToggle } from './components/Rail.js';
 import { gameOption } from './games.js';
 import { useT } from './lang.js';
 import { useGame } from './store.js';
@@ -45,6 +45,7 @@ export function App() {
         <h1>{title}</h1>
         <GameSwitch />
         <LangToggle />
+        <RailToggle />
       </header>
       <Screen />
     </div>
@@ -61,8 +62,6 @@ function Screen() {
       return <Lobby />;
     case 'game':
       return <Game />;
-    case 'solo':
-      return <SweeperSolo />;
     case 'race':
       return <SweeperRace />;
   }
@@ -72,17 +71,20 @@ function Game() {
   const { t } = useT();
   const mined = useGame((s) => s.game) !== 'chess';
   return (
-    <div className="app-body">
+    <div className="app-body with-table">
       <div className="stage">
         <Table />
-        {/* Mismo sitio que la ayuda del menu: lo que se cuenta del tablero va bajo el
-            tablero. Estaba al final del HUD, que es la columna de al lado. */}
-        {mined && <p className="stage-caption">{t('app.caption')}</p>}
+        <div className="stage-foot">
+          <StatusLine />
+          {/* Mismo sitio que la ayuda del menu: lo que se cuenta del tablero va bajo el
+              tablero. Estaba al final del HUD, que es la columna de al lado. */}
+          <p className="stage-caption">{mined && t('app.caption')}</p>
+        </div>
       </div>
-      <div className="rail">
+      <Rail>
         <Hud />
         {mined && <BalancePanel />}
-      </div>
+      </Rail>
     </div>
   );
 }

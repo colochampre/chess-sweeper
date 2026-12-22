@@ -16,6 +16,9 @@ const LIT: Record<string, string> = {
   '8': 'abcdefg',
   '9': 'abcdfg',
   '-': 'g',
+  // Los dos puntos y el punto del reloj: no son cifras y llevan su propio dibujo.
+  ':': 'p',
+  '.': 'p',
 };
 
 export const litSegments = (char: string): string => LIT[char] ?? '';

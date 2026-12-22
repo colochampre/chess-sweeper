@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react';
+import type { RacePhase, RaceSideView } from '@cm/engine';
+import { useGame } from '../store.js';
+import { useT } from '../lang.js';
+import type { Key } from '../i18n.js';
+import { canSweep, countdownNumber, phaseNow, raceStatus, readyLabel, sideNote } from '../race.js';
+import { ConfirmLeave } from './ConfirmLeave.js';
+import { useSecondsLeft } from './Hud.js';
+import { SweeperBoard, type SweeperBoardProps } from './SweeperBoard.js';
+
+/** La hora, refrescada solo mientras hay una cuenta atras que dibujar. */
+function useCountdownClock(startsAt: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (startsAt === null) return;
+    const id = window.setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= startsAt) window.clearInterval(id);
+    }, 50);
+    return () => window.clearInterval(id);
+  }, [startsAt]);
+  return startsAt === null ? now : Math.max(now, Date.now());
+}
+
+function Side({
+  name,
+  side,
+  phase,
+  winner,
+  secondsLeft = null,
+  onPlay,
+}: {
+  name: Key;
+  side: RaceSideView;
+  phase: RacePhase;
+  winner: boolean;
+  secondsLeft?: number | null;
+  onPlay?: SweeperBoardProps['onPlay'];
+}) {
+  const { t } = useT();
+  const note = sideNote(side, phase);
+  return (
+    <section className={`race-side${winner ? ' winner' : ''}`} aria-label={t(name)}>
+      <div className="race-name">
+        <strong>{t(name)}</strong>
+        {note !== null && (
+          <span className={`note${note === 'race.side.ready' ? ' on' : ''}`}>
+            {t(note)}
+            {secondsLeft !== null && ` (${secondsLeft}s)`}
+          </span>
+        )}
+      </div>
+      <SweeperBoard view={side.board} onPlay={onPlay} />
+    </section>
+  );
+}
+
+/** La pantalla partida de la carrera (006 FR-5): tu tablero a la izquierda, el del rival al lado. */
+export function SweeperRace() {
+  const s = useGame();
+  const { t } = useT();
+  const race = s.race;
+  const now = useCountdownClock(race?.startsAt ?? null);
+  const secondsLeft = useSecondsLeft(s.online.opponentDeadline);
+  if (race === null) return null;
+
+  const { view } = race;
+  const phase = phaseNow(race, now);
+  const count = countdownNumber(race, now);
+  const ready = readyLabel(view, phase);
+  const outcome = phase === 'over' ? view.outcome : null;
+
+  return (
+    <div className="race">
+      <div className={`panel race-bar${outcome === null ? '' : ` ${outcome}`}`}>
+        {!s.online.searching && (
+          <span className="race-code">
+            <span className="label">{t('hud.room')}</span>
+            <strong className="code">{s.online.code ?? '—'}</strong>
+          </span>
+        )}
+        <strong className="race-status" role="status">
+          {s.online.connected ? t(raceStatus(view, phase)) : t('hud.reconnecting')}
+        </strong>
+        <div className="race-actions">
+          {ready !== null && (
+            <button
+              className={view.you.ready ? undefined : 'primary'}
+              onClick={() => s.readyForRace(!view.you.ready)}
+            >
+              {t(ready)}
+            </button>
+          )}
+          <button className="ghost" onClick={s.askLeave}>
+            {t('hud.menu')}
+          </button>
+        </div>
+      </div>
+
+      {s.error && <div className="panel error">{t(s.error)}</div>}
+
+      <div className="race-split">
+        <Side
+          name="side.you"
+          side={view.you}
+          phase={phase}
+          winner={outcome === 'won'}
+          onPlay={canSweep(race, now) ? s.sweepRace : undefined}
+        />
+        {view.rival !== null ? (
+          <Side
+            name="side.rival"
+            side={view.rival}
+            phase={phase}
+            winner={outcome === 'lost'}
+            secondsLeft={secondsLeft}
+          />
+        ) : (
+          <section className="race-side empty">
+            {s.online.searching ? (
+              <div className="room-code searching">
+                <span className="label">{t('lobby.searching')}</span>
+                <strong>···</strong>
+                <small>{t('lobby.searchingHint')}</small>
+              </div>
+            ) : (
+              <div className="room-code">
+                <span className="label">{t('lobby.roomCode')}</span>
+                <strong>{s.online.code}</strong>
+                <small>{t('lobby.shareHint')}</small>
+              </div>
+            )}
+          </section>
+        )}
+        {count !== null && (
+          <div className="race-count" role="timer" aria-live="assertive">
+            <span key={count}>{count}</span>
+          </div>
+        )}
+        <ConfirmLeave />
+      </div>
+    </div>
+  );
+}

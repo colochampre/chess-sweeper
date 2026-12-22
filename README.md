@@ -4,7 +4,10 @@ Ajedrez fusionado con Buscaminas. Ocho minas ocultas esperan en las cuatro filas
 del tablero: tus piezas van destapando casillas conforme avanzan, y la que pise una mina
 vuela por los aires con todo lo que tenga alrededor, sea tuyo o del rival.
 
-![estado](https://img.shields.io/badge/tests-79%20verdes-brightgreen)
+Tambien se pueden jugar los dos originales por separado: el icono del titulo despliega los tres
+juegos.
+
+![estado](https://img.shields.io/badge/tests-331%20verdes-brightgreen)
 
 ## Como se juega
 
@@ -61,12 +64,25 @@ npm run build && npm run dev:server    # http://<tu-ip-local>:8787
 
 ## Modos
 
+El **ajedrez minado** y el **ajedrez** a secas comparten tablero, relojes y modos:
+
 - **Dos jugadores** en el mismo dispositivo. El tablero gira en cada turno.
 - **Contra la maquina**, en tres niveles.
 - **Online** por WebSocket, con servidor autoritativo: emparejamiento automatico o codigo de
   sala, y reloj de partida opcional.
 
 En todos, **el jugador siempre ve sus piezas en la parte de abajo**.
+
+El **ajedrez** es el de siempre: sin minas ni ajustes de tablero, y al coronar se elige la pieza.
+
+El **buscaminas** se juega con 10 minas (9x9), 40 (16x16) o 99 (16x30):
+
+- **Individual**, contra el cronometro. La cara reinicia la partida.
+- **Carrera online**, a pantalla partida. Los dos pulsan Listo, cuenta atras de 3 segundos y gana
+  el primero que limpia su tablero. Si uno explota el otro sigue; si explotan los dos, empate.
+
+Clic destapa, clic derecho o mantener pulsado pone una bandera, y clic en un numero que ya tiene
+sus banderas destapa el resto.
 
 ## Como esta hecho
 

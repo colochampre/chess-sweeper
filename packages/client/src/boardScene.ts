@@ -1,7 +1,9 @@
 import {
+  classicConfig,
   configFor,
   createGame,
   toView,
+  type ChessGame,
   type Color,
   type Difficulty,
   type GameConfig,
@@ -82,8 +84,13 @@ const PREVIEW_SEED = 20260903;
  * Y responde a la dificultad elegida (AC-106): subirla espesa la niebla, y eso se ve. Es el
  * tablero explicando lo que cambia, en vez de un porcentaje en una ayuda debajo de un boton.
  */
-export function previewScene(difficulty: Difficulty = DEFAULT_DIFFICULTY): BoardScene {
-  const state = createGame(configFor(difficulty, { seed: PREVIEW_SEED }));
+export function previewScene(
+  difficulty: Difficulty = DEFAULT_DIFFICULTY,
+  game: ChessGame = 'mined',
+): BoardScene {
+  const state = createGame(
+    game === 'chess' ? classicConfig() : configFor(difficulty, { seed: PREVIEW_SEED }),
+  );
   const view = toView(state, 'w');
 
   return {

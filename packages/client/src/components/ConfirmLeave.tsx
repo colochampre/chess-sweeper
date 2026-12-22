@@ -10,11 +10,14 @@ export function ConfirmLeave() {
   const { t } = useT();
   if (!s.confirmingLeave) return null;
 
+  // En carrera, irse cuando el rival ya exploto es empate (AC-510 de 006).
+  const draw = s.race?.view.rival?.board.status === 'lost';
+
   return (
     <div className="game-over">
       <div className="card">
         <h2>{t('leave.title')}</h2>
-        <p>{t('leave.body')}</p>
+        <p>{t(draw ? 'leave.bodyDraw' : 'leave.body')}</p>
         <div className="row">
           <button className="primary" onClick={s.cancelLeave}>
             {t('leave.stay')}

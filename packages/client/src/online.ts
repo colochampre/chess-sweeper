@@ -132,7 +132,7 @@ export class OnlineClient {
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data)) as ServerMessage;
-        if (message.t === 'seated') this.seated = true;
+        if (message.t === 'seated' || message.t === 'race-seated') this.seated = true;
         this.handlers.onMessage(message);
       } catch {
         /* mensaje ilegible: lo ignoramos en vez de tumbar la partida */

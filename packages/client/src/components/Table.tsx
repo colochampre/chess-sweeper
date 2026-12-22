@@ -9,6 +9,7 @@ import { playerStrip } from '../players.js';
 import { Board } from './Board.js';
 import { GameOver } from './GameOver.js';
 import { ConfirmLeave } from './ConfirmLeave.js';
+import { Promotion } from './Promotion.js';
 import { COLOR_NAME } from './Hud.js';
 
 /** Un lado de la mesa. Ni store ni partida: lo que se dibuja y nada mas. */
@@ -152,6 +153,7 @@ export function Table() {
       note={clock !== null && clock.running === null ? 'table.clockPaused' : undefined}
     >
       <Board />
+      <Promotion />
       <GameOver />
       <ConfirmLeave />
     </TableView>

@@ -43,7 +43,7 @@ export function GameOver() {
           <button className="primary" onClick={() => s.restart()} disabled={rematchPending}>
             {t(rematchLabel)}
           </button>
-          {s.mode !== 'online' && (
+          {s.mode !== 'online' && s.game !== 'chess' && (
             <button onClick={() => s.restart(undefined, s.seed)}>{t('over.sameSeed')}</button>
           )}
           <button className="ghost" onClick={s.backToMenu}>

@@ -12,12 +12,12 @@ Los criterios detallados viven en `specs/006-modos-de-juego/spec.md` (convencion
 - Supuestos: campos distintos por jugador; carrera tambien por emparejamiento; revancha pulsando Listo.
 
 ## Tasks
-- [ ] T1 (S2, inline) Ajedrez en motor, protocolo, transportes y maquina
-- [ ] T2 (S3, inline) Motor del buscaminas
-- [ ] T3 (S5, inline, riesgo: contrato y concurrencia) Sala de carrera y transportes
-- [ ] T4 (S1 S2, inline) Selector de juego y ajedrez en la interfaz
-- [ ] T5 (S3 S4 S5, inline) Buscaminas en la interfaz: individual y carrera
-- [ ] T6 (inline) Documentacion y comprobacion en navegador
+- [x] T1 (S2, inline) Ajedrez en motor, protocolo, transportes y maquina · 0c35697, 24c6a45
+- [x] T2 (S3, inline) Motor del buscaminas · 3ba5f59
+- [x] T3 (S5, inline, riesgo: contrato y concurrencia) Sala de carrera y transportes · 0c35697
+- [x] T4 (S1 S2, inline) Selector de juego y ajedrez en la interfaz · 80145da
+- [x] T5 (S3 S4 S5, inline) Buscaminas en la interfaz: individual y carrera · 80145da
+- [x] T6 (inline) Documentacion y comprobacion en navegador · 7a01a59
 
 ## Log
 ### L1 · Pedido original
@@ -31,3 +31,18 @@ Los criterios detallados viven en `specs/006-modos-de-juego/spec.md` (convencion
 
 ### L2 · 2026-12-22
 `main` local estaba en el PR #16 y se adelanto hasta el #27 antes de ramificar. RDD desactivado (global).
+
+### L3 · 2026-12-22
+329 tests y typecheck de los cinco paquetes en verde. En Chrome: los tres juegos, carrera con dos
+navegadores contra el servidor de LAN y contra `wrangler dev` (ganar, perder, empate, recarga,
+abandono), coronacion, bandera con el dedo y ancho de movil. Pendiente: verificacion independiente
+de T3 (contrato y concurrencia).
+
+### L4 · 2026-12-22 · Verificacion independiente
+Un bloqueo: el cliente no se reconectaba tras una caida en una carrera (`online.ts` solo contaba
+`seated`, no `race-seated`). RED en `reconnect.test.ts`, corregido, y la sonda del verificador pasa.
+331 tests en verde. Queda sabido: quien cierra la pestana en la sala de una carrera, antes de
+empezar, conserva el asiento.
+
+### L5 · 2026-12-22 · Entrega
+Tres PRs encadenados hacia `main`, en orden: `feat/buscaminas-motor`, `feat/salas-ajedrez-carrera`, `feat/modos-de-juego`.

@@ -57,8 +57,8 @@ import { ANIM } from './theme.js';
 import type { Text } from './i18n.js';
 
 export type { Mode };
-/** `game` es una partida de ajedrez, con minas o sin ellas; `solo` y `race`, buscaminas. */
-export type Screen = 'menu' | 'lobby' | 'game' | 'solo' | 'race';
+/** `game` es una partida de ajedrez, con minas o sin ellas; `race`, la carrera de buscaminas. */
+export type Screen = 'menu' | 'lobby' | 'game' | 'race';
 
 export type { RenderPiece };
 
@@ -162,7 +162,6 @@ interface AppState {
   confirmingLeave: boolean;
 
   chooseGame: (game: GameKind) => void;
-  startSolo: () => void;
   readyForRace: (ready: boolean) => void;
   sweepRace: (op: SweeperOp, cell: number) => void;
   promote: (to: PieceType) => void;
@@ -558,7 +557,6 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
       s.askLeave();
     },
 
-    startSolo: () => set({ screen: 'solo', mode: 'hotseat', error: null }),
 
     readyForRace: (ready) => socket?.send({ t: 'ready', ready }),
 

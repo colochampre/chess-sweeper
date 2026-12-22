@@ -49,6 +49,10 @@ Es el mismo motor sin minas, no una segunda copia de las reglas.
 - **AC-402** El contador es minas menos banderas y puede ser negativo. El cronometro arranca con la
   primera casilla y se para al terminar. Los dos se quedan en el limite de sus tres cifras.
 - **AC-403** La cara es un boton que reinicia la partida.
+- **AC-404** En un telefono el tablero de 99 minas va de pie, 30x16: tumbado no entra.
+- **AC-405** El tablero del menu se juega directamente, sin una accion para empezar. Irse a una
+  carrera o a otro juego abandona la partida. La accion primaria, como en los otros dos juegos, es
+  jugar contra alguien: la carrera online.
 
 ## FR-5 · Carrera
 
@@ -70,3 +74,6 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-511** Irse o perder la conexion durante la cuenta atras la cancela: todavia no se jugaba.
 - **AC-512** La revancha es volver a pulsar Listo los dos. Tableros nuevos y cuenta atras nueva.
 - **AC-513** Se entra por codigo o por emparejamiento, y solo se empareja a igual cantidad de minas.
+- **AC-514** En un telefono se ve un tablero cada vez, el propio. El del rival se puede consultar
+  cuando el tuyo ya no se juega: porque explotaste o porque la carrera termino. La revancha
+  devuelve al propio.

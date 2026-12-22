@@ -4,6 +4,7 @@ import { pieceSrc } from '../theme.js';
 import { useGame } from '../store.js';
 import { useT } from '../lang.js';
 import type { Key } from '../i18n.js';
+import { Segments } from './SevenSegment.js';
 import { clockRemaining, formatClock, type ClockView } from '../online.js';
 import { playerStrip } from '../players.js';
 import { Board } from './Board.js';
@@ -23,9 +24,11 @@ export interface SideModel {
   /** Milisegundos a mostrar, o `null` si la sala se juega sin reloj. */
   clockMs: number | null;
   ticking: boolean;
+  /** Un aviso junto al reloj. Va dentro de la tira para que aparecer no mueva el tablero. */
+  note?: Key;
 }
 
-function Side({ color, label, taken, advantage, clockMs, ticking }: SideModel) {
+function Side({ color, label, taken, advantage, clockMs, ticking, note }: SideModel) {
   const { t } = useT();
   return (
     <div className="side-bar">
@@ -37,9 +40,14 @@ function Side({ color, label, taken, advantage, clockMs, ticking }: SideModel) {
         ))}
       </div>
       {advantage > 0 && <span className="advantage">+{advantage}</span>}
+      {note !== undefined && <span className="side-note">{t(note)}</span>}
       {clockMs !== null && (
-        <div className={`clock${ticking ? ' ticking' : ''}${clockMs <= 10_000 ? ' low' : ''}`}>
-          <strong>{formatClock(clockMs)}</strong>
+        <div
+          className={`clock seven${ticking ? ' ticking' : ''}${clockMs <= 10_000 ? ' low' : ''}`}
+          role="img"
+          aria-label={formatClock(clockMs)}
+        >
+          <Segments text={formatClock(clockMs)} />
         </div>
       )}
     </div>
@@ -56,21 +64,17 @@ function Side({ color, label, taken, advantage, clockMs, ticking }: SideModel) {
 export function TableView({
   top,
   bottom,
-  note,
   children,
 }: {
   top: SideModel;
   bottom: SideModel;
-  note?: Key;
   children: ReactNode;
 }) {
-  const { t } = useT();
   return (
     <div className="table">
       <Side {...top} />
       <div className="board-area">{children}</div>
       <Side {...bottom} />
-      {note !== undefined && <span className="hint table-note">{t(note)}</span>}
     </div>
   );
 }
@@ -149,8 +153,10 @@ export function Table() {
   return (
     <TableView
       top={side(top)}
-      bottom={side(bottom)}
-      note={clock !== null && clock.running === null ? 'table.clockPaused' : undefined}
+      bottom={{
+        ...side(bottom),
+        note: clock !== null && clock.running === null ? 'table.clockPaused' : undefined,
+      }}
     >
       <Board />
       <Promotion />

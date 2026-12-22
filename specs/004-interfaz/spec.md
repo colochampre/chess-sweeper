@@ -166,9 +166,7 @@ Ahora el tablero lleva una tira por jugador: el rival arriba, vos abajo.
 - **AC-705** En escritorio la partida entera cabe en la pantalla sin desplazar, y la ocupa. El
   ancho del tablero sale del ALTO disponible —la pantalla menos la cabecera, las dos tiras, la
   ayuda y los margenes— en vez de un tamano fijo: asi crece con la pantalla en lugar de dejar
-  hueco debajo. El riel llena su columna, y lo que no decide la partida (las preferencias, la
-  nota de desarrollo) se va al fondo. En pantallas pequenas la columna se apila y desplazar es
-  inevitable.
+  hueco debajo. El riel mide lo que el tablero (FR-11).
 - **AC-706** Las tiras aparecen donde aparece el tablero: menu, lobby y partida. No son de la
   pantalla de juego, son de la mesa. Si en el menu no estuviesen, empezar una partida moveria
   el tablero de sitio, que es la costura que este spec vino a quitar (AC-502).
@@ -227,6 +225,35 @@ jugadores mueven piezas de un lado a otro sin decidir nada, que es lo que la reg
 
 De AC-902 a AC-904 estan cubiertos en `packages/client/tests/counters.test.ts`. AC-901, AC-905 y
 donde se coloca el contador son texto y maquetado: se comprueban a mano.
+
+## FR-10 · El telefono
+
+El juego es sobre todo de escritorio, pero en un telefono el tablero tiene que ser lo mas grande
+que quepa. Por debajo de 900px manda esta seccion sobre AC-502.
+
+- **AC-1101** El tablero ocupa todo el ancho y mide lo mismo en el menu y en la partida.
+- **AC-1102** El riel es un cajon que entra desde la derecha con el boton de la cabecera. Se cierra
+  con su boton, con Escape, pulsando fuera y al elegir algo cuyo efecto se ve en el tablero.
+- **AC-1103** Nada que haga falta queda solo dentro del cajon. En el menu, la accion primaria y el
+  asiento guardado estan tambien bajo el tablero.
+- **AC-1104** La sala de espera no tiene cajon: su riel es lo unico que hay que leer.
+- **AC-1105** Jugando, bajo el tablero se ven el turno, las minas, los errores y la oferta de tablas
+  del rival; y mientras el rival no esta, el codigo de sala.
+- **AC-1106** Si sobra alto, el tablero queda en medio de la pantalla, y en el mismo sitio en el menu
+  y en la partida. Debajo van la accion primaria y la ayuda, que ocupa dos lineas como mucho.
+- **AC-1107** Lo que se despliega (el cajon, el selector de juego y las opciones de partida) lo hace
+  con la misma animacion, y sin ella si el sistema pide menos movimiento.
+
+## FR-11 · El riel mide lo que el tablero
+
+- **AC-1201** En escritorio el riel es una sola pieza que empieza y termina a la altura del tablero,
+  y crece si su contenido lo necesita.
+- **AC-1202** Las preferencias siguen a las acciones, no se pegan al fondo.
+- **AC-1203** Los relojes son de siete segmentos, como los del buscaminas, y las tiras tienen alto
+  fijo: encender o apagar el reloj, o que este en pausa, no mueve el tablero.
+
+AC-1203 esta cubierto en parte en `packages/client/tests/sweeper.test.ts`; el resto es maquetado y
+se comprueba a mano.
 
 ## Lo que no cambia
 

@@ -1,9 +1,10 @@
 /** 006 FR-4 y FR-5 en la interfaz, sin navegador. */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRace, raceViewFor, setRaceReady, takeRaceSeat, type RaceView } from '@cm/engine';
 import { litSegments, toDigits } from '../src/sevenSegment.js';
-import { elapsedSeconds, useSweeper } from '../src/sweeperStore.js';
-import { canSweep, countdownNumber, isRaceLive, phaseNow, raceStatus, readyLabel } from '../src/race.js';
+import { formatClock } from '../src/online.js';
+import { elapsedSeconds, soloSize, useSweeper } from '../src/sweeperStore.js';
+import { canPeek, canSweep, countdownNumber, isRaceLive, phaseNow, raceStatus, readyLabel } from '../src/race.js';
 
 const T0 = 1_000_000;
 
@@ -48,6 +49,30 @@ describe('006 FR-4 individual', () => {
   });
 });
 
+describe('006 AC-404 en un telefono', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useSweeper.getState().setLevel('beginner');
+  });
+
+  it('AC-404: el tablero de 99 minas va de pie en estrecho y tumbado en ancho', () => {
+    expect(soloSize('expert')).toMatchObject({ files: 30, ranks: 16 });
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(soloSize('expert')).toMatchObject({ files: 16, ranks: 30 });
+    // Lo que dice el boton y lo que se juega salen del mismo sitio.
+    useSweeper.getState().setLevel('expert');
+    expect(useSweeper.getState().board).toMatchObject({ files: 16, ranks: 30 });
+  });
+});
+
+describe('004 AC-1203 el reloj de siete segmentos', () => {
+  it('sabe dibujar todo lo que el reloj puede decir', () => {
+    for (const ms of [3_600_000, 600_000, 62_000, 9_400, 0]) {
+      for (const char of formatClock(ms)) expect(litSegments(char), char).not.toBe('');
+    }
+  });
+});
+
 describe('006 FR-5 la pantalla de la carrera', () => {
   const lobby = (): RaceView => {
     const room = createRace('AAAAAA', 'beginner', T0);
@@ -80,6 +105,16 @@ describe('006 FR-5 la pantalla de la carrera', () => {
     expect(canSweep(race, T0 + 3000)).toBe(false);
     expect(isRaceLive(race, T0 + 3000)).toBe(false);
     expect(raceStatus(race.view, 'playing')).toBe('race.youExploded');
+  });
+
+  it('AC-514: el tablero del rival se consulta cuando el tuyo ya no se juega', () => {
+    const race = counting();
+    expect(canPeek(race.view, 'countdown')).toBe(false);
+    expect(canPeek(race.view, 'playing')).toBe(false);
+    expect(canPeek(race.view, 'over')).toBe(true);
+    race.view.you.board = { ...race.view.you.board, status: 'lost' };
+    expect(canPeek(race.view, 'playing')).toBe(true);
+    expect(canPeek({ ...race.view, rival: null }, 'over')).toBe(false);
   });
 
   it('AC-512: el boton dice Listo antes de empezar y Revancha al terminar', () => {

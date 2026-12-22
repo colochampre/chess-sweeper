@@ -33,6 +33,14 @@ export const isRaceLive = (race: RaceInfo, now: number): boolean =>
 /** Tu tablero responde. */
 export const canSweep = (race: RaceInfo, now: number): boolean => isRaceLive(race, now);
 
+/**
+ * En estrecho solo cabe un tablero. El del rival se puede consultar cuando el tuyo ya no se juega:
+ * mientras corres, mirar otra cosa solo puede costarte la carrera (AC-514 de 006).
+ */
+export const canPeek = (view: RaceView, phase: RacePhase): boolean =>
+  view.rival !== null &&
+  (phase === 'over' || (phase === 'playing' && view.you.board.status === 'lost'));
+
 /** La frase que cuenta como va la carrera. */
 export function raceStatus(view: RaceView, phase: RacePhase): Key {
   switch (phase) {

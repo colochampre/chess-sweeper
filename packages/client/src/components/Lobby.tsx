@@ -19,7 +19,7 @@ export function Lobby() {
   const sides = openingSides(s.timeControl, s.humanColor);
 
   return (
-    <div className="app-body">
+    <div className={`app-body${s.game === 'sweeper' ? '' : ' with-table'}`}>
       <div className="stage">
         {s.game === 'sweeper' ? (
           <SweeperBoard view={sweeperView(createSweeper(sweeperSize(level, 'race')))} />
@@ -28,10 +28,12 @@ export function Lobby() {
             <BoardView scene={previewScene(s.difficulty, s.game)} />
           </TableView>
         )}
-        {s.game === 'mined' && <p className="stage-caption">{t('lobby.caption')}</p>}
+        <div className="stage-foot">
+          <p className="stage-caption">{s.game === 'mined' && t('lobby.caption')}</p>
+        </div>
       </div>
 
-      <div className="rail">
+      <div className="rail always">
         {s.error ? (
           <>
             <div className="panel error">{t(s.error)}</div>

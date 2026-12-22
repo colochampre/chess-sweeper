@@ -62,33 +62,31 @@ export function GameSwitch() {
         <img src={current.icon} alt="" />
         <span className="caret" aria-hidden="true" />
       </button>
-      {open && (
-        <div className="game-switch-menu" role="menu">
-          {GAMES.map((g, i) => (
-            <button
-              key={g.value}
-              ref={(el) => {
-                items.current[i] = el;
-              }}
-              type="button"
-              role="menuitemradio"
-              aria-checked={g.value === game}
-              tabIndex={-1}
-              className={g.value === game ? 'active' : undefined}
-              onClick={() => {
-                close();
-                chooseGame(g.value);
-              }}
-            >
-              <img src={g.icon} alt="" />
-              <span>
-                <strong>{t(g.title)}</strong>
-                <small>{t(g.hint)}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className={`game-switch-menu${open ? ' open' : ''}`} role="menu">
+        {GAMES.map((g, i) => (
+          <button
+            key={g.value}
+            ref={(el) => {
+              items.current[i] = el;
+            }}
+            type="button"
+            role="menuitemradio"
+            aria-checked={g.value === game}
+            tabIndex={-1}
+            className={g.value === game ? 'active' : undefined}
+            onClick={() => {
+              close();
+              chooseGame(g.value);
+            }}
+          >
+            <img src={g.icon} alt="" />
+            <span>
+              <strong>{t(g.title)}</strong>
+              <small>{t(g.hint)}</small>
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

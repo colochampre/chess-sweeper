@@ -109,10 +109,6 @@ export function BalancePanel() {
           <button onClick={() => s.restart(undefined, Number(seedInput) || 0)}>{t('balance.apply')}</button>
         </div>
       </label>
-
-      <p className="hint">
-        {t('balance.hint')} <code>npm run balance</code>.
-      </p>
     </div>
   );
 }

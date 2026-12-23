@@ -193,8 +193,12 @@ export function applyMove(state: GameState, move: Move): MoveResult {
   const enPassantCapture =
     piece.type === 'p' && move.to === state.enPassant && state.board[move.to] === null;
 
+  // Campo a campo y no `...move`: la jugada llega de la red, y copiarla entera dejaria a un
+  // cliente falsificar el registro que ve el rival (AC-206 de 003).
   const record: MoveRecord = {
-    ...move,
+    from: move.from,
+    to: move.to,
+    ...(move.promotion !== undefined && { promotion: move.promotion }),
     pieceId: piece.id,
     pieceType: piece.type,
     color: piece.color,

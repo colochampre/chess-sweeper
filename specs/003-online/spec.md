@@ -19,6 +19,8 @@ desincronizarse. Cada transporte aporta solo su pegamento.
 - **AC-102** El anfitrion ocupa el color que pidio; el segundo jugador, el que quede libre.
 - **AC-103** Una sala llena rechaza a un tercero sin romper nada.
 - **AC-104** Una sala sin nadie conectado durante mas de 10 minutos se puede descartar.
+- **AC-105** El codigo de sala sale de azar criptografico: es lo unico que protege una sala
+  privada, y `Math.random` se puede predecir.
 
 ## FR-2 · Autoridad sobre las minas
 
@@ -29,6 +31,8 @@ desincronizarse. Cada transporte aporta solo su pegamento.
 - **AC-204** Cada jugador recibe su propia `PlayerView`.
 - **AC-205** Las minas de una sala se sortean con azar criptografico y sin semilla: una de 32
   bits se puede probar entera contra los numeros visibles, y `Math.random` se puede predecir.
+- **AC-206** De la jugada que manda un cliente solo se guardan `from`, `to` y `promotion`. El
+  resto del registro que ve el rival lo escribe el servidor.
 
 ## FR-3 · Reconexion
 

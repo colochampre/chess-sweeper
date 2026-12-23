@@ -4,8 +4,10 @@ import {
   createGame,
   createRace,
   createRoom,
+  generateRoomCode,
   hypotheticalState,
   legalMoves,
+  playMove,
   playRace,
   rematch,
   setRaceReady,
@@ -93,5 +95,39 @@ describe('las minas online no salen de un azar predecible', () => {
     });
 
     expect(new Set(fields).size).toBeGreaterThan(1);
+  });
+});
+
+describe('lo que manda un cliente no llega tal cual al rival', () => {
+  it('AC-105 de 003: el codigo de sala no depende de Math.random', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const codes = Array.from({ length: 5 }, () => generateRoomCode());
+    expect(new Set(codes).size).toBeGreaterThan(1);
+  });
+
+  it('AC-206 de 003: de la jugada solo se guardan origen, destino y promocion', () => {
+    const room = createRoom('ABCDEF', { ...SETTINGS, game: 'chess' });
+    const [legal] = legalMoves(room.game, 'w');
+    const forged = { ...legal, captured: 'q', detonatedAt: 5, castle: 'k', enPassant: true, nota: 'hola' };
+
+    expect(playMove(room, 'w', forged as never)).toHaveProperty('events');
+
+    const { id, type } = room.game.board[legal.to]!;
+    const expected = [{ ...legal, pieceId: id, pieceType: type, color: 'w' }];
+    expect(room.game.history).toEqual(expected);
+    expect(viewFor(room, 'b').history).toEqual(expected);
+  });
+
+  it('AC-206 de 003: la promocion pedida se conserva', () => {
+    const state = createGame({ seed: 1, mineCount: 0 });
+    const pawn = state.board.find((p) => p?.type === 'p' && p.color === 'w')!;
+    const kings = state.board.map((p) => (p?.type === 'k' ? p : null));
+    kings[48] = pawn;
+    const move = { from: 48, to: 56, promotion: 'n' as const };
+
+    const { state: after } = applyMove({ ...state, board: kings }, move);
+
+    expect(after.board[56]?.type).toBe('n');
+    expect(after.history).toEqual([{ ...move, pieceId: pawn.id, pieceType: 'p', color: 'w' }]);
   });
 });

@@ -15,7 +15,7 @@ import type { RaceView } from './race.js';
  * suya: si fuera solo un numero documentado, un cliente viejo contra un servidor nuevo no se
  * rechazaria, se rompería raro. Se sube cada vez que cambian `ClientMessage` o `ServerMessage`.
  */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 /** Parametro de la query donde viaja la version. */
 export const PROTOCOL_PARAM = 'v';

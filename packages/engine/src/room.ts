@@ -11,7 +11,7 @@
  */
 import { applyMove, canDeliverMate, createGame, toView } from './game.js';
 import { classicConfig, configFor } from './config.js';
-import { randomSeed } from './rng.js';
+import { secureRng } from './rng.js';
 import {
   RESUME_REFUSED_MESSAGE,
   errorMessage,
@@ -109,6 +109,7 @@ export const ABSENCE_FORFEIT_MS = 2 * 60 * 1000;
 // `crypto` es global tanto en Node 19+ como en el runtime de Workers.
 const newToken = (): string => crypto.randomUUID();
 
+/** Las minas salen de `secureRng` y no de la semilla, que por eso va a cero (AC-205). */
 const newGame = (settings: RoomSettings): GameState =>
   createGame(
     settings.game === 'chess'
@@ -116,8 +117,9 @@ const newGame = (settings: RoomSettings): GameState =>
       : configFor(settings.difficulty, {
           files: settings.boardSize,
           ranks: settings.boardSize,
-          seed: randomSeed(),
+          seed: 0,
         }),
+    secureRng(),
   );
 
 export function createRoom(code: string, settings: RoomSettings, now = Date.now()): RoomState {

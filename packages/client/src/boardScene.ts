@@ -6,7 +6,7 @@ import {
   type ChessGame,
   type Color,
   type Difficulty,
-  type GameConfig,
+  type GameRules,
   type PieceType,
   type PlayerView,
   type Square,
@@ -29,10 +29,11 @@ export interface RenderPiece {
  * la va a usar otro.
  */
 export interface BoardScene {
-  config: GameConfig;
+  config: GameRules;
   pieces: RenderPiece[];
   revealed: boolean[];
-  adjacency: number[];
+  /** `null` en las casillas tapadas. */
+  adjacency: (number | null)[];
   detonated: boolean[];
   craters: boolean[];
   /** Banderas rojas del jugador. Son privadas, y en el menu no hay ninguna. */

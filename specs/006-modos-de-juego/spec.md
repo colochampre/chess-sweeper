@@ -70,6 +70,7 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-508** Encima de cada tablero van su contador y su cara. La cara informa: no se puede pulsar.
   No hay cronometro.
 - **AC-509** Las minas viven en el servidor y no salen de el mientras ese tablero siga en juego.
+  Se sortean sin semilla, como las de una sala (AC-205 de 003).
 - **AC-510** Irse, o ausentarse mas de `ABSENCE_FORFEIT_MS`, con el tablero en juego da la victoria
   al rival; si el rival ya habia explotado, es empate. Quien ya exploto puede irse sin alterar nada.
 - **AC-511** Irse o perder la conexion durante la cuenta atras la cancela: todavia no se jugaba.

@@ -7,7 +7,7 @@
  */
 import { neighbours } from './board.js';
 import { computeAdjacency } from './minefield.js';
-import { createRng, randomSeed } from './rng.js';
+import { createRng, randomSeed, secureRng } from './rng.js';
 
 export type SweeperLevel = 'beginner' | 'intermediate' | 'expert';
 
@@ -41,7 +41,8 @@ export function sweeperSize(level: SweeperLevel, layout: 'solo' | 'race'): Sweep
 export type SweeperStatus = 'ready' | 'playing' | 'won' | 'lost';
 
 export interface SweeperState extends SweeperSize {
-  seed: number;
+  /** `null`: las minas salen de `secureRng` y el tablero no se puede repetir. */
+  seed: number | null;
   /** VERDAD OCULTA, o `null` hasta la primera casilla: se reparten al destaparla (AC-302). */
   mines: boolean[] | null;
   adjacency: number[];
@@ -65,7 +66,10 @@ export interface SweeperView extends SweeperSize {
   cells: string;
 }
 
-export function createSweeper(size: SweeperSize, seed = randomSeed()): SweeperState {
+export function createSweeper(
+  size: SweeperSize,
+  seed: number | null = randomSeed(),
+): SweeperState {
   const n = size.files * size.ranks;
   return {
     files: size.files,
@@ -96,7 +100,7 @@ function layMines(s: SweeperState, first: number): boolean[] {
   const pool: number[] = [];
   for (let i = 0; i < n; i++) if (!safe.has(i)) pool.push(i);
 
-  const rng = createRng(s.seed);
+  const rng = s.seed === null ? secureRng() : createRng(s.seed);
   const mines = new Array<boolean>(n).fill(false);
   for (let i = 0; i < s.mineCount && i < pool.length; i++) {
     const j = i + rng.int(pool.length - i);

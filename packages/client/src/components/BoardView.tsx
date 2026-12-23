@@ -82,7 +82,7 @@ export function BoardView({
             >
               {/* Con pieza encima el numero se encoge a una esquina en vez de esconderse:
                   saber cuantas minas tocan la casilla de tu propia pieza es informacion util. */}
-              {revealed && n > 0 && (
+              {revealed && n !== null && n > 0 && (
                 <span
                   className={hasPiece ? 'number badge' : 'number'}
                   style={{ color: NUMBER_COLORS[n] }}

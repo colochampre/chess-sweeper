@@ -97,6 +97,9 @@ Lo que se anadio al salir de la red local, donde no hacia falta:
   `join` si distingue: ahi lo tecleo una persona y le sirve saber cual de las dos cosas pasa.
 - Validacion estricta de los parametros de conexion, con el codigo de sala normalizado y el
   token comprobado contra el formato de UUID antes de tocar el almacenamiento.
+- La vista que recibe cada jugador no lleva la semilla ni los numeros de las casillas tapadas,
+  y las minas online se sortean con `crypto`. Antes bastaba con mirar los mensajes del
+  WebSocket para reconstruir el campo.
 - *Heartbeat* en el servidor de LAN, para detectar conexiones que mueren en silencio.
 
 ## Lo que sigue pendiente

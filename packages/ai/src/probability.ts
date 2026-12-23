@@ -41,7 +41,7 @@ function collectConstraints(view: PlayerView, isCandidate: boolean[]): Constrain
       else if (isCandidate[nb]) cells.push(nb);
     }
     if (cells.length === 0) continue;
-    out.push({ cells, mines: Math.max(0, view.adjacency[sq] - known) });
+    out.push({ cells, mines: Math.max(0, (view.adjacency[sq] ?? 0) - known) });
   }
   return out;
 }

@@ -1,4 +1,4 @@
-import type { Color, GameConfig, GameEvent, GameStatus, PieceType, Square } from '@cm/engine';
+import type { Color, GameRules, GameEvent, GameStatus, PieceType, Square } from '@cm/engine';
 import { cellTransform, toCell } from '../coords.js';
 import { ANIM } from '../theme.js';
 import { playCapture, playExplosion, playHop, playPath, playReveal } from '../sfx.js';
@@ -6,7 +6,7 @@ import { pieceElement } from './pieceRefs.js';
 
 /** Lo que el reproductor necesita del store para ir mostrando el movimiento. */
 export interface AnimApi {
-  config: GameConfig;
+  config: GameRules;
   orientation: () => Color;
   setPieceSquare(pieceId: string, sq: Square): void;
   removePiece(pieceId: string): void;

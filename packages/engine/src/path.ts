@@ -1,5 +1,5 @@
 import { fileOf, rankOf, sqOf } from './board.js';
-import type { GameConfig, PieceType, Square } from './types.js';
+import type { GameRules, PieceType, Square } from './types.js';
 
 const sign = (n: number): number => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
@@ -11,7 +11,7 @@ export function movePath(
   from: Square,
   to: Square,
   type: PieceType,
-  c: GameConfig,
+  c: GameRules,
 ): Square[] {
   if (type === 'n') return [to];
 

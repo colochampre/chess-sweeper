@@ -1,9 +1,9 @@
-import type { BoardSize, Color, GameConfig, Piece, PieceType, Square } from './types.js';
+import type { BoardSize, Color, GameRules, Piece, PieceType, Square } from './types.js';
 
 export const fileOf = (sq: Square, files: number): number => sq % files;
 export const rankOf = (sq: Square, files: number): number => Math.floor(sq / files);
 export const sqOf = (file: number, rank: number, files: number): Square => rank * files + file;
-export const squareCount = (c: GameConfig): number => c.files * c.ranks;
+export const squareCount = (c: GameRules): number => c.files * c.ranks;
 
 export function inBounds(file: number, rank: number, c: BoardSize): boolean {
   return file >= 0 && file < c.files && rank >= 0 && rank < c.ranks;
@@ -29,7 +29,7 @@ export function neighbours(sq: Square, c: BoardSize): Square[] {
 }
 
 /** Casillas dentro de un cuadrado de radio `radius` (incluido el centro). */
-export function areaAround(sq: Square, radius: number, c: GameConfig): Square[] {
+export function areaAround(sq: Square, radius: number, c: GameRules): Square[] {
   const f = fileOf(sq, c.files);
   const r = rankOf(sq, c.files);
   const out: Square[] = [];
@@ -74,7 +74,7 @@ export function backRankOrder(files: number): PieceType[] {
 }
 
 /** Tablero en posicion inicial. Los ids son estables para que la UI pueda animar. */
-export function initialBoard(c: GameConfig): (Piece | null)[] {
+export function initialBoard(c: GameRules): (Piece | null)[] {
   const board: (Piece | null)[] = new Array(squareCount(c)).fill(null);
   const order = backRankOrder(c.files);
   let counter = 0;
@@ -97,18 +97,18 @@ export function initialBoard(c: GameConfig): (Piece | null)[] {
 
 
 export const pawnDirection = (color: Color): number => (color === 'w' ? 1 : -1);
-export const pawnStartRank = (color: Color, c: GameConfig): number =>
+export const pawnStartRank = (color: Color, c: GameRules): number =>
   color === 'w' ? 1 : c.ranks - 2;
-export const promotionRank = (color: Color, c: GameConfig): number =>
+export const promotionRank = (color: Color, c: GameRules): number =>
   color === 'w' ? c.ranks - 1 : 0;
 
 /** Notacion algebraica de una casilla (a1, e4...), util en logs y tests. */
-export function squareName(sq: Square, c: GameConfig): string {
+export function squareName(sq: Square, c: GameRules): string {
   return `${String.fromCharCode(97 + fileOf(sq, c.files))}${rankOf(sq, c.files) + 1}`;
 }
 
 /** Inversa de `squareName`. */
-export function parseSquare(name: string, c: GameConfig): Square {
+export function parseSquare(name: string, c: GameRules): Square {
   const file = name.charCodeAt(0) - 97;
   const rank = Number.parseInt(name.slice(1), 10) - 1;
   return sqOf(file, rank, c.files);

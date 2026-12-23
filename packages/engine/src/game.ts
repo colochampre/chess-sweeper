@@ -13,7 +13,7 @@ import { computeAdjacency, countMines, placeMines } from './minefield.js';
 import { positionKey, timesSeen } from './repetition.js';
 import { movePath } from './path.js';
 import { revealFrom, revealFromAllPieces } from './reveal.js';
-import { createRng } from './rng.js';
+import { createRng, type Rng } from './rng.js';
 import type {
   CastlingRights,
   Color,
@@ -28,10 +28,10 @@ import type {
   Square,
 } from './types.js';
 
-export function createGame(overrides: Partial<GameConfig> = {}): GameState {
+/** Sin `rng` las minas salen de `config.seed` y la partida se puede repetir (AC-103). */
+export function createGame(overrides: Partial<GameConfig> = {}, rng?: Rng): GameState {
   const config = validateConfig({ ...DEFAULT_CONFIG, ...overrides });
-  const rng = createRng(config.seed);
-  const mines = placeMines(config, rng);
+  const mines = placeMines(config, rng ?? createRng(config.seed));
   const n = squareCount(config);
 
   const state: GameState = {
@@ -360,11 +360,12 @@ export function applyMove(state: GameState, move: Move): MoveResult {
 /** FR-9: unica proyeccion que sale del motor hacia el cliente y el bot. */
 export function toView(state: GameState, as: Color): PlayerView {
   const clone = cloneState(state);
+  const { seed: _seed, ...rules } = clone.config; // AC-904
   return {
-    config: clone.config,
+    config: rules,
     board: clone.board,
     revealed: clone.revealed,
-    adjacency: clone.adjacency,
+    adjacency: clone.adjacency.map((n, sq) => (clone.revealed[sq] ? n : null)), // AC-905
     detonated: clone.detonated,
     craters: clone.craters,
     knownMines: clone.knownMines,
@@ -394,7 +395,8 @@ export function hypotheticalState(view: PlayerView, mines?: boolean[]): GameStat
   const n = view.board.length;
   const minefield = mines ? mines.slice() : new Array<boolean>(n).fill(false);
   const state: GameState = {
-    config: view.config,
+    // La vista no trae semilla y aqui no hace falta: el campo es la hipotesis.
+    config: { ...view.config, seed: 0 },
     board: view.board.slice(),
     mines: minefield,
     revealed: view.revealed.slice(),

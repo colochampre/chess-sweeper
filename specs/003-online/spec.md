@@ -27,6 +27,8 @@ desincronizarse. Cada transporte aporta solo su pegamento.
   estado intacto.
 - **AC-203** Un movimiento fuera de turno se rechaza.
 - **AC-204** Cada jugador recibe su propia `PlayerView`.
+- **AC-205** Las minas de una sala se sortean con azar criptografico y sin semilla: una de 32
+  bits se puede probar entera contra los numeros visibles, y `Math.random` se puede predecir.
 
 ## FR-3 · Reconexion
 

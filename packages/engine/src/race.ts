@@ -90,8 +90,8 @@ export interface RaceView {
 
 const SEATS = ['w', 'b'] as const;
 
-/** Semilla propia para cada tablero: los dos campos se reparten distinto (AC-506). */
-const newBoard = (level: SweeperLevel): SweeperState => createSweeper(sweeperSize(level, 'race'));
+/** Sin semilla: cada campo se reparte distinto (AC-506) y nadie puede predecirlo (AC-509). */
+const newBoard = (level: SweeperLevel): SweeperState => createSweeper(sweeperSize(level, 'race'), null);
 
 export const createRace = (code: string, level: SweeperLevel, now = Date.now()): RaceRoom => ({
   code,

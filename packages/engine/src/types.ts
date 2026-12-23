@@ -25,7 +25,8 @@ export interface BoardSize {
   ranks: number;
 }
 
-export interface GameConfig extends BoardSize {
+/** Las reglas de una partida: publicas, viajan en la vista. */
+export interface GameRules extends BoardSize {
   /** Filas centrales donde pueden aparecer minas (se recorta para no tocar las filas de inicio). */
   mineRows: number;
   mineCount: number;
@@ -35,6 +36,10 @@ export interface GameConfig extends BoardSize {
   /** Si las casillas atravesadas se revelan al pasar por encima. */
   revealOnTransit: boolean;
   kingImmuneToMines: boolean;
+}
+
+export interface GameConfig extends GameRules {
+  /** VERDAD OCULTA: con ella se rehace el campo de minas entero. No sale en `PlayerView`. */
   seed: number;
 }
 
@@ -123,10 +128,17 @@ export interface GameState {
   positions: Record<string, number>;
 }
 
-/** Proyeccion del estado para un jugador concreto: sin minas y solo con sus banderas. */
+/**
+ * Proyeccion del estado para un jugador concreto: sin minas, sin nada de lo que se puedan
+ * deducir y solo con sus banderas.
+ */
 export interface PlayerView
-  extends Omit<GameState, 'mines' | 'flags' | 'positions'> {
+  extends Omit<GameState, 'config' | 'adjacency' | 'mines' | 'flags' | 'positions'> {
   as: Color;
+  /** Sin la semilla (AC-904). */
+  config: GameRules;
+  /** Minas vecinas, o `null` en las casillas tapadas: ese numero tambien delata (AC-905). */
+  adjacency: (number | null)[];
   flags: boolean[];
   /** Minas que quedan sin detonar: informacion publica, como el contador del Buscaminas. */
   minesRemaining: number;

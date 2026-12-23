@@ -142,7 +142,7 @@ interface AppState {
   revealed: boolean[];
   detonated: boolean[];
   craters: boolean[];
-  adjacency: number[];
+  adjacency: (number | null)[];
   blasts: Square[];
   dying: string[];
 
@@ -209,8 +209,12 @@ const lobbySettings = (settings: RoomSettings | RaceSettings) =>
     : { difficulty: settings.difficulty, timeControl: settings.timeControl ?? ('none' as const) };
 
 export const useGame = create<AppState>((set, get) => {
-  const animApi = (config: GameConfig): AnimApi => ({
-    config,
+  /**
+   * `next` es la vista a la que lleva la animacion. De ahi salen los numeros de las casillas
+   * que se van destapando: la vista anterior no los tiene, porque estaban tapadas (AC-905).
+   */
+  const animApi = (next: PlayerView): AnimApi => ({
+    config: next.config,
     orientation: () => get().orientation,
     setPieceSquare: (id, sq) =>
       set((s) => ({ pieces: s.pieces.map((p) => (p.id === id ? { ...p, sq } : p)) })),
@@ -228,18 +232,24 @@ export const useGame = create<AppState>((set, get) => {
         const detonated = s.detonated.slice();
         const revealed = s.revealed.slice();
         const craters = s.craters.slice();
+        const adjacency = s.adjacency.slice();
         for (const cell of cells) {
           detonated[cell] = true;
           revealed[cell] = true;
+          adjacency[cell] = next.adjacency[cell];
         }
         craters[center] = true;
-        return { detonated, revealed, craters };
+        return { detonated, revealed, craters, adjacency };
       }),
     reveal: (cells) =>
       set((s) => {
         const revealed = s.revealed.slice();
-        for (const cell of cells) revealed[cell] = true;
-        return { revealed };
+        const adjacency = s.adjacency.slice();
+        for (const cell of cells) {
+          revealed[cell] = true;
+          adjacency[cell] = next.adjacency[cell];
+        }
+        return { revealed, adjacency };
       }),
     gameEnd: (_status, winner) => {
       const s = get();
@@ -268,7 +278,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
 
   const play = async (events: GameEvent[], view: PlayerView): Promise<void> => {
     set({ animating: true, selected: null, targets: [], promoting: null, error: null });
-    await playEvents(events, animApi(view.config));
+    await playEvents(events, animApi(view));
     const s = get();
     forgetSeatIfOver(s.mode, view);
     set({

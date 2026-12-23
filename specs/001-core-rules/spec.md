@@ -152,6 +152,9 @@ reconstruir la animación sin consultar el estado interno.
 - **AC-901** `PlayerView` no contiene el array `mines` bajo ninguna clave.
 - **AC-902** `PlayerView` solo incluye las banderas del color solicitado.
 - **AC-903** Una casilla con mina ya detonada sí aparece en la vista (como `detonated`).
+- **AC-904** `PlayerView` no contiene la semilla: con ella se reconstruye el campo entero (AC-103).
+- **AC-905** `adjacency` vale `null` en las casillas sin revelar. Esos números bastan para
+  deducir las minas, así que son tan secretos como ellas.
 
 ---
 

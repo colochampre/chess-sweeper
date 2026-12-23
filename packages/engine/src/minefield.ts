@@ -1,10 +1,10 @@
 import { neighbours, squareCount, sqOf } from './board.js';
 import { mineRowRange } from './config.js';
 import type { Rng } from './rng.js';
-import type { BoardSize, GameConfig, Square } from './types.js';
+import type { BoardSize, GameRules, Square } from './types.js';
 
 /** FR-2: casillas candidatas a contener mina (solo las filas centrales). */
-export function centralSquares(c: GameConfig): Square[] {
+export function centralSquares(c: GameRules): Square[] {
   const { start, end } = mineRowRange(c);
   const out: Square[] = [];
   for (let r = start; r <= end; r++) {
@@ -14,7 +14,7 @@ export function centralSquares(c: GameConfig): Square[] {
 }
 
 /** AC-201/202/203: `mineCount` minas distintas, todas en las filas centrales. */
-export function placeMines(c: GameConfig, rng: Rng): boolean[] {
+export function placeMines(c: GameRules, rng: Rng): boolean[] {
   const mines = new Array<boolean>(squareCount(c)).fill(false);
   const pool = centralSquares(c);
   const count = Math.max(0, Math.min(c.mineCount, pool.length));

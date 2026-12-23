@@ -9,13 +9,14 @@ import type { ChessGame, Color, Difficulty, GameEvent, Move, PlayerView } from '
 import { isTimeControl, type TimeControl } from './clock.js';
 import { isSweeperLevel, type SweeperLevel, type SweeperOp } from './sweeper.js';
 import type { RaceView } from './race.js';
+import { secureRng } from './rng.js';
 
 /**
  * Version del formato del cable. Viaja en la URL de la conexion y el servidor solo acepta la
  * suya: si fuera solo un numero documentado, un cliente viejo contra un servidor nuevo no se
  * rechazaria, se rompería raro. Se sube cada vez que cambian `ClientMessage` o `ServerMessage`.
  */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 /** Parametro de la query donde viaja la version. */
 export const PROTOCOL_PARAM = 'v';
@@ -178,7 +179,8 @@ export const CLOSE_REFUSED = 4002;
 export const ROOM_CODE_LENGTH = 6;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin caracteres ambiguos
 
-export function generateRoomCode(random: () => number = Math.random): string {
+/** El codigo es lo unico que protege una sala privada: `Math.random` se puede predecir (AC-105). */
+export function generateRoomCode(random: () => number = secureRng().next): string {
   let code = '';
   for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
     code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)];

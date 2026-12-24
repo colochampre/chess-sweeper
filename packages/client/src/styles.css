@@ -1377,6 +1377,7 @@ button.face:active:not(:disabled),
   align-items: center;
   gap: 0.4rem 1rem;
   padding: 0.3rem 0.4rem;
+  scroll-margin-top: 0.75rem;
 }
 .race-bar button {
   min-height: 36px;

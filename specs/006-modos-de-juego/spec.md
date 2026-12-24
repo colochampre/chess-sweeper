@@ -98,6 +98,9 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-518** Al pulsar Listo, si el tablero queda cortado por abajo, la pagina baja hasta el con una
   animacion suave, o sin ella si el sistema pide menos movimiento. En un telefono de pie el tablero de 99
   minas mide como mucho lo que la pantalla, para que ahi se vea entero, con casillas de 16px como minimo.
+- **AC-519** Al terminar la carrera, si el resultado y la revancha quedaron fuera de la vista, la pagina
+  sube hasta ellos igual de suave. Espera un momento antes: deja ver el tablero, y quien seguia tocando
+  casillas no pulsa un boton sin querer.
 
 ## FR-6 · Sonido al destapar
 

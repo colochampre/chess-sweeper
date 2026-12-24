@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import type { SweeperOp, SweeperView } from '@cm/engine';
 import { useT } from '../lang.js';
 import { HOLD_MS, IDLE, litCells, mouse, moveCursor, pressKey, releaseKey, type Step } from '../sweeperInput.js';
-import { FLAG_SRC, MINE_SRC, NUMBER_COLORS } from '../theme.js';
+import { FLAG_SRC, MINE_SRC, numberColor } from '../theme.js';
+import { Icon } from './Icon.js';
 import { SevenSegment } from './SevenSegment.js';
 
 type Mood = 'smile' | 'worried' | 'cool' | 'dead';
@@ -280,13 +281,13 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
               ]
                 .filter(Boolean)
                 .join(' ')}
-              style={c >= '1' && c <= '8' ? { color: NUMBER_COLORS[Number(c)] } : undefined}
+              style={c >= '1' && c <= '8' ? { color: numberColor(c) } : undefined}
             >
               {c >= '1' && c <= '8' && c}
               {(c === '*' || c === 'X' || c === 'x') && (
-                <img src={MINE_SRC} alt={t('board.mine')} draggable={false} />
+                <Icon src={MINE_SRC} label={t('board.mine')} />
               )}
-              {c === 'F' && <img src={FLAG_SRC} alt={t('board.flag')} draggable={false} />}
+              {c === 'F' && <Icon src={FLAG_SRC} label={t('board.flag')} />}
               {c === 'x' && <span className="wrong" aria-hidden="true" />}
             </div>
           ))}

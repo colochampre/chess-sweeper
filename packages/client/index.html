@@ -10,6 +10,15 @@
       content="Chess with hidden mines in the middle of the board. Step on one and it takes out everything around it. Play against the computer, two players, or online."
     />
     <meta name="theme-color" content="#262421" />
+    <!-- Applies the saved theme before the first paint, so a light page never flashes dark.
+         Same key as src/colorTheme.ts; an unknown value falls back to dark in themes.css. -->
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('cm-theme') ?? 'dark';
+      } catch {
+        /* private mode: the default theme applies */
+      }
+    </script>
 
     <!-- Link previews (WhatsApp, Discord, Slack, Facebook...). Crawlers do not run JS, so
          this text is static and in English. URLs must be absolute. -->

@@ -255,6 +255,31 @@ que quepa. Por debajo de 900px manda esta seccion sobre AC-502.
 AC-1203 esta cubierto en parte en `packages/client/tests/sweeper.test.ts`; el resto es maquetado y
 se comprueba a mano.
 
+## FR-12 · Los temas de color
+
+La interfaz era oscura y el buscaminas gris claro, siempre. Ahora hay un tema oscuro y uno claro, y
+sitio para mas: un tema es un bloque de variables en `themes.css` y una entrada en `COLOR_THEMES`.
+
+- **AC-1301** El tema se elige en un desplegable de la cabecera, el mismo control que el del juego.
+  Cada tema tiene nombre e icono propios.
+- **AC-1302** El tema elegido se aplica al momento, sin tocar la partida, y se recuerda. Sin nada
+  guardado, o si lo guardado ya no existe, es el oscuro.
+- **AC-1303** Lo guardado se aplica antes del primer pintado: quien eligio el claro no ve un
+  destello oscuro al entrar.
+- **AC-1304** Todos los temas definen las mismas variables, y ninguna la pisa el tema por defecto.
+  Una que falte no da error: se cuela el color de otro tema.
+- **AC-1305** El tablero de ajedrez y sus piezas no cambian con el tema.
+- **AC-1306** Los numeros dependen de donde se pintan. Los del buscaminas siguen al tema; los del
+  Ajedrez Minado van sobre el verde y el crema, y son los clasicos con cualquiera. Las casillas
+  tapadas y las banderas si son las del tema en los dos juegos.
+- **AC-1307** El texto se lee: contraste de 4.5 o mas sobre cada fondo de cada tema.
+- **AC-1308** En el Ajedrez Minado cada casilla tapada lleva un toque del color de la que tapa, crema
+  o verde, tambien en el bisel: el damero se sigue leyendo bajo la niebla. Cuanto, lo dice cada tema.
+
+De AC-1301 a AC-1307 estan cubiertos en `packages/client/tests/colorTheme.test.ts`. AC-1308 y como
+quedan los colores se comprueban a mano. AC-1307 no cuenta los numeros del buscaminas oscuro, que son
+a proposito mas apagados.
+
 ## Lo que no cambia
 
 Estos criterios de [003-online](../003-online/spec.md) atan esta interfaz. Se enumeran aqui

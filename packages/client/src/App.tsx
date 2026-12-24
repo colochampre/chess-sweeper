@@ -9,7 +9,7 @@ import { GameSwitch } from './components/GameSwitch.js';
 import { ThemeSwitch } from './components/ThemeSwitch.js';
 import { SweeperMenu } from './components/SweeperMenu.js';
 import { SweeperRace } from './components/SweeperRace.js';
-import { Rail, RailToggle } from './components/Rail.js';
+import { Rail, RailToggle, hasDrawer } from './components/Rail.js';
 import { gameOption } from './games.js';
 import { useT } from './lang.js';
 import { useGame } from './store.js';
@@ -23,6 +23,7 @@ export function App() {
   const toggleBalancePanel = useGame((s) => s.toggleBalancePanel);
   const { t } = useT();
   const game = useGame((s) => s.game);
+  const drawer = useGame((s) => hasDrawer(s.screen));
   const title = t(gameOption(game).title);
 
   // La pestana del navegador sigue al idioma, igual que la cabecera.
@@ -41,8 +42,9 @@ export function App() {
   }, [toggleBalancePanel]);
 
   return (
-    <div className="app">
-      <header className="app-head">
+    <div className="app" data-game={game}>
+      {/* En un telefono el tema y el idioma estan en el cajon, donde lo hay (AC-1108 de 004). */}
+      <header className={`app-head${drawer ? ' with-drawer' : ''}`}>
         <h1>{title}</h1>
         <GameSwitch />
         <ThemeSwitch />
@@ -80,7 +82,14 @@ function Game() {
           <StatusLine />
           {/* Mismo sitio que la ayuda del menu: lo que se cuenta del tablero va bajo el
               tablero. Estaba al final del HUD, que es la columna de al lado. */}
-          <p className="stage-caption">{mined && t('app.caption')}</p>
+          <p className="stage-caption">
+            {mined && (
+              <>
+                <span className="for-mouse">{t('app.caption')}</span>
+                <span className="for-touch">{t('app.captionTouch')}</span>
+              </>
+            )}
+          </p>
         </div>
       </div>
       <Rail>

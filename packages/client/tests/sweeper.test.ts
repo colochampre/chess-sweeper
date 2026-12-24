@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRace, raceViewFor, setRaceReady, takeRaceSeat, type RaceView } from '@cm/engine';
 import { litSegments, toDigits } from '../src/sevenSegment.js';
 import { formatClock } from '../src/online.js';
-import { elapsedSeconds, soloSize, useSweeper } from '../src/sweeperStore.js';
+import { elapsedSeconds, useSweeper } from '../src/sweeperStore.js';
 import { canPeek, canSweep, countdownNumber, isRaceLive, phaseNow, raceStatus, readyLabel } from '../src/race.js';
 
 const T0 = 1_000_000;
@@ -55,13 +55,10 @@ describe('006 AC-404 en un telefono', () => {
     useSweeper.getState().setLevel('beginner');
   });
 
-  it('AC-404: el tablero de 99 minas va de pie en estrecho y tumbado en ancho', () => {
-    expect(soloSize('expert')).toMatchObject({ files: 30, ranks: 16 });
+  it('AC-404: la partida es la misma en cualquier pantalla: ponerla de pie es cosa del CSS', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    expect(soloSize('expert')).toMatchObject({ files: 16, ranks: 30 });
-    // Lo que dice el boton y lo que se juega salen del mismo sitio.
     useSweeper.getState().setLevel('expert');
-    expect(useSweeper.getState().board).toMatchObject({ files: 16, ranks: 30 });
+    expect(useSweeper.getState().board).toMatchObject({ files: 30, ranks: 16 });
   });
 });
 
@@ -115,6 +112,13 @@ describe('006 FR-5 la pantalla de la carrera', () => {
     race.view.you.board = { ...race.view.you.board, status: 'lost' };
     expect(canPeek(race.view, 'playing')).toBe(true);
     expect(canPeek({ ...race.view, rival: null }, 'over')).toBe(false);
+  });
+
+  it('AC-515: antes de empezar se dice que hacen falta los dos, o que falta el otro', () => {
+    const view = lobby();
+    expect(raceStatus({ ...view, rival: null }, 'lobby')).toBe('race.noRival');
+    expect(raceStatus(view, 'lobby')).toBe('race.bothReady');
+    expect(raceStatus({ ...view, you: { ...view.you, ready: true } }, 'lobby')).toBe('race.waitingReady');
   });
 
   it('AC-512: el boton dice Listo antes de empezar y Revancha al terminar', () => {

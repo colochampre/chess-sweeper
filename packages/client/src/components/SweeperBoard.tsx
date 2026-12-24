@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { SweeperOp, SweeperView } from '@cm/engine';
 import { useT } from '../lang.js';
-import { HOLD_MS, IDLE, litCells, mouse, moveCursor, pressKey, releaseKey, type Step } from '../sweeperInput.js';
+import { HOLD_MS, IDLE, isPressKey, litCells, mouse, moveCursor, pressKey, releaseKey, type Step } from '../sweeperInput.js';
 import { FLAG_SRC, MINE_SRC, numberColor } from '../theme.js';
-import { Icon } from './Icon.js';
 import { SevenSegment } from './SevenSegment.js';
 
 type Mood = 'smile' | 'worried' | 'cool' | 'dead';
@@ -68,7 +67,7 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
   const state = useRef(IDLE);
   const lastCell = useRef<number | null>(null);
   const mouseAt = useRef('');
-  /** Shift+Enter sobre un numero, todavia sin soltar. */
+  /** Shift con Enter o Espacio sobre un numero, todavia sin soltar. */
   const keyHeld = useRef(false);
   const hold = useRef({ timer: 0, fired: false, touch: false });
 
@@ -83,13 +82,15 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
   const onRelease = (e: globalThis.MouseEvent): void => {
     if (hold.current.touch || (!state.current.left && !state.current.right)) return;
     const button = e.button === 2 ? 'right' : e.button === 0 ? 'left' : null;
-    if (button !== null) apply(mouse(state.current, { type: 'up', button, at: e.timeStamp }, view));
+    if (button !== null) apply(mouse(state.current, { type: 'up', button }, view));
   };
   const onKey = (e: KeyboardEvent): void => {
     if (!active || e.ctrlKey || e.altKey || e.metaKey) return;
     const target = e.target as Element;
     if (target.closest('input:not([type=checkbox]), textarea, select, [role=menu], .game-over')) return;
-    const next = moveCursor(cursor ?? lastCell.current, e.key, view);
+    // De pie lo pone el CSS segun la pantalla, asi que se le pregunta a el.
+    const turned = grid.current !== null && getComputedStyle(grid.current).gridAutoFlow.startsWith('column');
+    const next = moveCursor(cursor ?? lastCell.current, e.key, view, turned);
     if (next !== null) {
       e.preventDefault();
       lastCell.current = next;
@@ -98,16 +99,17 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
       grid.current?.focus({ preventScroll: true });
       return;
     }
-    // Enter es de quien tenga el foco: solo cuenta en el tablero.
-    if (e.key !== 'Enter' || cursor === null || target !== grid.current) return;
+    // Enter y Espacio son de quien tenga el foco: solo cuentan en el tablero.
+    if (!isPressKey(e.key) || target !== grid.current) return;
+    // Tambien sin casilla activa: Espacio desplazaria la pagina.
     e.preventDefault();
-    if (e.repeat) return;
+    if (e.repeat || cursor === null) return;
     const step = pressKey(cursor, e.shiftKey, view);
     keyHeld.current = step.state.around;
     apply(step);
   };
   const onKeyUp = (e: KeyboardEvent): void => {
-    if (e.key !== 'Enter' || !keyHeld.current) return;
+    if (!isPressKey(e.key) || !keyHeld.current) return;
     keyHeld.current = false;
     apply(releaseKey(state.current, view));
   };
@@ -192,7 +194,7 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
     // `buttons` manda: si un boton se solto fuera de la ventana, aqui no se supo.
     const known = { ...state.current, left: state.current.left && (e.buttons & 1) !== 0, right: state.current.right && (e.buttons & 2) !== 0 };
     const button = e.button === 0 ? 'left' : 'right';
-    apply(mouse(known, { type: 'down', button, cell, at: e.timeStamp }, view));
+    apply(mouse(known, { type: 'down', button, cell }, view));
   };
 
   const onMouseMove = (e: MouseEvent): void => {
@@ -230,68 +232,78 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
           : 'smile';
 
   return (
-    <div className="sweeper-fit">
+    <div
+      className={`sweeper${view.files > view.ranks ? ' wide' : view.ranks > view.files ? ' tall' : ''}`}
+      style={{ ['--files' as string]: view.files, ['--ranks' as string]: view.ranks }}
+    >
+      <div className="sweeper-head">
+        <SevenSegment value={view.minesLeft} label={t('sweeper.minesLeft')} />
+        {onRestart ? (
+          <button
+            type="button"
+            className="face"
+            onClick={onRestart}
+            aria-label={t('sweeper.restart')}
+            title={t('sweeper.restart')}
+          >
+            <Face mood={mood} />
+          </button>
+        ) : (
+          <span className="face fixed" role="img" aria-label={t(`face.${mood}`)}>
+            <Face mood={mood} />
+          </span>
+        )}
+        {seconds !== undefined && <SevenSegment value={seconds} label={t('sweeper.time')} />}
+      </div>
       <div
-        className="sweeper"
-        style={{ ['--files' as string]: view.files, ['--ranks' as string]: view.ranks }}
+        ref={grid}
+        className={`sweeper-cells${active ? '' : ' static'}${cursor === null ? '' : ' keys'}`}
+        tabIndex={onPlay ? 0 : undefined}
+        role="group"
+        aria-label={t('game.sweeper')}
+        onPointerDown={onPointerDown}
+        onClick={onClick}
+        onMouseDown={onMouseDown}
+        onMouseMove={onMouseMove}
+        onMouseLeave={onMouseLeave}
+        onContextMenu={(e) => e.preventDefault()}
+        onBlur={onBlur}
       >
-        <div className="sweeper-head">
-          <SevenSegment value={view.minesLeft} label={t('sweeper.minesLeft')} />
-          {onRestart ? (
-            <button
-              type="button"
-              className="face"
-              onClick={onRestart}
-              aria-label={t('sweeper.restart')}
-              title={t('sweeper.restart')}
-            >
-              <Face mood={mood} />
-            </button>
-          ) : (
-            <span className="face fixed" role="img" aria-label={t(`face.${mood}`)}>
-              <Face mood={mood} />
-            </span>
-          )}
-          {seconds !== undefined && <SevenSegment value={seconds} label={t('sweeper.time')} />}
-        </div>
-        <div
-          ref={grid}
-          className={`sweeper-cells${active ? '' : ' static'}${cursor === null ? '' : ' keys'}`}
-          tabIndex={onPlay ? 0 : undefined}
-          role="group"
-          aria-label={t('game.sweeper')}
-          onPointerDown={onPointerDown}
-          onClick={onClick}
-          onMouseDown={onMouseDown}
-          onMouseMove={onMouseMove}
-          onMouseLeave={onMouseLeave}
-          onContextMenu={(e) => e.preventDefault()}
-          onBlur={onBlur}
-        >
-          {[...view.cells].map((c, cell) => (
-            <div
-              key={cell}
-              data-cell={cell}
-              className={[
-                'sw',
-                c === '#' || c === 'F' ? 'covered' : '',
-                c === '#' && lit.has(cell) ? 'pressed' : '',
-                c === 'X' ? 'exploded' : '',
-                active && cell === cursor ? 'cursor' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              style={c >= '1' && c <= '8' ? { color: numberColor(c) } : undefined}
-            >
-              {c >= '1' && c <= '8' && c}
-              {(c === '*' || c === 'X' || c === 'x') && (
-                <Icon src={MINE_SRC} label={t('board.mine')} />
-              )}
-              {c === 'F' && <Icon src={FLAG_SRC} label={t('board.flag')} />}
-              {c === 'x' && <span className="wrong" aria-hidden="true" />}
-            </div>
-          ))}
-        </div>
+        {[...view.cells].map((c, cell) => (
+          <div
+            key={cell}
+            data-cell={cell}
+            className={[
+              'sw',
+              c === '#' || c === 'F' ? 'covered' : '',
+              c === '#' && lit.has(cell) ? 'pressed' : '',
+              c === 'X' ? 'exploded' : '',
+              active && cell === cursor ? 'cursor' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={c >= '1' && c <= '8' ? { color: numberColor(c) } : undefined}
+          >
+            {c >= '1' && c <= '8' && c}
+            {(c === '*' || c === 'X' || c === 'x') && (
+              <img src={MINE_SRC} alt={t('board.mine')} draggable={false} />
+            )}
+            {c === 'F' && <img src={FLAG_SRC} alt={t('board.flag')} draggable={false} />}
+            {c === 'x' && <span className="wrong" aria-hidden="true" />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** La columna del tablero en el menu y en la espera. Lo que va debajo mide lo que el tablero. */
+export function SweeperStage({ children, ...board }: SweeperBoardProps & { children?: ReactNode }) {
+  return (
+    <div className="stage sweeper-stage">
+      <div className="sweeper-table">
+        <SweeperBoard {...board} />
+        <div className="stage-foot">{children}</div>
       </div>
     </div>
   );

@@ -6,7 +6,6 @@ import {
   sweeperSize,
   type SweeperLevel,
   type SweeperOp,
-  type SweeperSize,
   type SweeperState,
 } from '@cm/engine';
 import { playExplosion, playOutcome, playReveal } from './sfx.js';
@@ -28,19 +27,9 @@ interface SweeperGame {
 
 export const DEFAULT_LEVEL: SweeperLevel = 'beginner';
 
-/**
- * El tablero de 99 minas tumbado no entra en un telefono: de pie si, y son las mismas casillas
- * (AC-404 de 006). Es la forma que ya usa la carrera, por el mismo motivo.
- */
-export const soloSize = (level: SweeperLevel): SweeperSize =>
-  sweeperSize(
-    level,
-    typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches ? 'race' : 'solo',
-  );
-
 const fresh = (level: SweeperLevel) => ({
   level,
-  board: createSweeper(soloSize(level)),
+  board: createSweeper(sweeperSize(level, 'solo')),
   startedAt: null,
   endedAt: null,
 });

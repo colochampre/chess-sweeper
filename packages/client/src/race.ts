@@ -46,7 +46,7 @@ export function raceStatus(view: RaceView, phase: RacePhase): Key {
   switch (phase) {
     case 'lobby':
       if (view.rival === null) return 'race.noRival';
-      return view.you.ready ? 'race.waitingReady' : 'race.pressReady';
+      return view.you.ready ? 'race.waitingReady' : 'race.bothReady';
     case 'countdown':
       return 'race.getReady';
     case 'playing':

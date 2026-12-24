@@ -1,7 +1,9 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { useT } from '../lang.js';
-import { useGame } from '../store.js';
+import { useGame, type Screen } from '../store.js';
+import { LangToggle } from './LangToggle.js';
+import { ThemeSwitch } from './ThemeSwitch.js';
 
 /** El cajon del riel en un telefono. En escritorio el riel esta siempre a la vista. */
 const useDrawer = create<{ open: boolean; setOpen: (open: boolean) => void }>((set) => ({
@@ -9,12 +11,15 @@ const useDrawer = create<{ open: boolean; setOpen: (open: boolean) => void }>((s
   setOpen: (open) => set({ open }),
 }));
 
-/** La hamburguesa de la cabecera. La sala de espera y la carrera no tienen cajon que abrir. */
+/** La sala de espera y la carrera no tienen cajon que abrir. */
+export const hasDrawer = (screen: Screen): boolean => screen === 'menu' || screen === 'game';
+
+/** La hamburguesa de la cabecera. */
 export function RailToggle() {
   const { t } = useT();
   const { open, setOpen } = useDrawer();
   const screen = useGame((s) => s.screen);
-  if (screen !== 'menu' && screen !== 'game') return null;
+  if (!hasDrawer(screen)) return null;
   return (
     <button
       type="button"
@@ -64,11 +69,15 @@ export function Rail({ children }: { children: ReactNode }) {
     <>
       <div className={`rail-backdrop${open ? ' open' : ''}`} onClick={() => setOpen(false)} />
       <aside id="rail" className={`rail${open ? ' open' : ''}`} onClick={onClick}>
-        <button ref={closeButton} type="button" className="rail-close" data-closes aria-label={t('rail.close')}>
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2" />
-          </svg>
-        </button>
+        <div className="rail-head">
+          <ThemeSwitch />
+          <LangToggle />
+          <button ref={closeButton} type="button" className="rail-close" data-closes aria-label={t('rail.close')}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+        </div>
         {children}
       </aside>
     </>

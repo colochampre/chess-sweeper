@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" width="45" height="45">
-  <g id="icon">
-    <path d="M22 8v22" stroke="var(--icon-ink, #111)" stroke-width="3" stroke-linecap="round"/>
-    <path d="M22 8 8.5 15.5 22 23z" fill="var(--icon-flag, #d40000)"/>
-    <rect x="14" y="31" width="16" height="3.4" fill="var(--icon-ink, #111)"/>
-    <rect x="10.5" y="34.4" width="23" height="4.2" fill="var(--icon-ink, #111)"/>
-  </g>
+  <defs>
+    <linearGradient id="pole" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#848484"/>
+      <stop offset="1" stop-color="#747474"/>
+    </linearGradient>
+  </defs>
+  <path d="M9.5 8.3a1.8 1.8 0 0 1 1.8-1.8h1.4a1.8 1.8 0 0 1 1.7 1.2l24.1 11.9-24 11.7v9.4a1.8 1.8 0 0 1-1.8 1.8h-1.4a1.8 1.8 0 0 1-1.8-1.8z" fill="#000" opacity=".28"/>
+  <path d="M12.5 6 37 17.6 12.5 29.5z" fill="#c00"/>
+  <rect x="8" y="4.5" width="5" height="36" rx="1.8" fill="url(#pole)"/>
 </svg>

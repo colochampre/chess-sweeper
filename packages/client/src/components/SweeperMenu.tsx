@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { SWEEPER_LEVELS, isSweeperOver, sweeperView } from '@cm/engine';
+import { SWEEPER_LEVELS, isSweeperOver, sweeperSize, sweeperView } from '@cm/engine';
 import { useGame } from '../store.js';
-import { elapsedSeconds, soloSize, useSweeper } from '../sweeperStore.js';
+import { elapsedSeconds, useSweeper } from '../sweeperStore.js';
 import { useT } from '../lang.js';
 import { loadSeat } from '../online.js';
-import { SweeperBoard } from './SweeperBoard.js';
+import { SweeperStage } from './SweeperBoard.js';
 import { JoinRow, ResumePanel } from './MenuParts.js';
 import { Rail } from './Rail.js';
 
@@ -39,37 +39,30 @@ export function SweeperMenu() {
 
   return (
     <div className="app-body">
-      <div className="stage">
-        <SweeperBoard
-          view={sweeperView(board)}
-          onPlay={play}
-          onRestart={restart}
-          seconds={seconds}
-        />
-        <div className="stage-foot">
-          <div className="narrow-only dock">
-            {error && <div className="panel error">{t(error)}</div>}
-            {savedSeat ? (
-              <ResumePanel seat={savedSeat} />
-            ) : (
-              <button className="start" onClick={race}>
-                {t('sweeper.raceMatch')}
-              </button>
-            )}
-          </div>
-          <p className="stage-caption" role="status">
-            {isSweeperOver(board) ? (
-              <strong>
-                {board.status === 'won' ? t('sweeper.won', { secs: seconds }) : t('sweeper.lost')}
-              </strong>
-            ) : (
-              <>
-                {t('sweeper.help')} <span className="wide-only">{t('sweeper.helpChord')}</span>
-              </>
-            )}
-          </p>
+      <SweeperStage view={sweeperView(board)} onPlay={play} onRestart={restart} seconds={seconds}>
+        <div className="narrow-only dock">
+          {error && <div className="panel error">{t(error)}</div>}
+          {savedSeat ? (
+            <ResumePanel seat={savedSeat} />
+          ) : (
+            <button className="start" onClick={race}>
+              {t('sweeper.raceMatch')}
+            </button>
+          )}
         </div>
-      </div>
+        <p className="stage-caption" role="status">
+          {isSweeperOver(board) ? (
+            <strong>
+              {board.status === 'won' ? t('sweeper.won', { secs: seconds }) : t('sweeper.lost')}
+            </strong>
+          ) : (
+            <>
+              <span className="for-mouse">{t('sweeper.help')}</span>
+              <span className="for-touch">{t('sweeper.helpTouch')}</span>
+            </>
+          )}
+        </p>
+      </SweeperStage>
 
       <Rail>
         {error && <div className="panel error">{t(error)}</div>}
@@ -79,7 +72,7 @@ export function SweeperMenu() {
           <span className="label">{t('sweeper.level')}</span>
           <div className="options row">
             {SWEEPER_LEVELS.map((value) => {
-              const size = soloSize(value);
+              const size = sweeperSize(value, 'solo');
               return (
                 <button
                   key={value}
@@ -89,8 +82,8 @@ export function SweeperMenu() {
                   onClick={() => setLevel(value)}
                 >
                   <strong>{t('sweeper.mines', { count: size.mineCount })}</strong>
-                  <small>
-                    {size.ranks}x{size.files}
+                  <small className={`board-size${size.files > size.ranks ? ' wide' : ''}`}>
+                    <span>{size.ranks}</span>x<span>{size.files}</span>
                   </small>
                 </button>
               );

@@ -31,15 +31,16 @@ Valen las reglas del ajedrez, con estos añadidos:
   caballo salta: solo se arriesga donde cae.
 - **La explosión alcanza a las casillas vecinas**, y si ahí hay otra mina, también estalla.
 - **Si tu rey vuela, pierdes.** Si vuelan los dos a la vez, es empate.
-- **El clic derecho pone una bandera** donde sospechas que hay una mina. El rival no la ve.
+- **El clic derecho pone una bandera** donde sospechas que hay una mina; en el teléfono, mantener
+  pulsada la casilla. El rival no la ve.
 
 ## Controles del Buscaminas
 
 | Acción | Ratón | Teclado | Teléfono |
 |---|---|---|---|
-| Destapar | Clic | Flechas y Enter | Tocar |
-| Poner o quitar una bandera | Clic derecho | Shift + Enter | Mantener pulsado |
-| Destapar alrededor de un número | Doble clic, o los dos botones | Shift + Enter | Tocar el número |
+| Destapar | Clic | Flechas, y Enter o Espacio | Tocar |
+| Poner o quitar una bandera | Clic derecho | Shift + Enter o Espacio | Mantener pulsado |
+| Destapar alrededor de un número | Clic en el número, o los dos botones | Shift + Enter o Espacio | Tocar el número |
 
 Destapar alrededor funciona cuando el número ya tiene todas sus banderas puestas.
 

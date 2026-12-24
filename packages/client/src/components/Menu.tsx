@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_CONFIG,
   type Color,
@@ -10,6 +10,7 @@ import { pieceSrc } from '../theme.js';
 import { useGame } from '../store.js';
 import { useT } from '../lang.js';
 import { loadSeat } from '../online.js';
+import { reveal } from '../reveal.js';
 import { previewScene } from '../boardScene.js';
 import { BoardView } from './BoardView.js';
 import { TableView, openingSides } from './Table.js';
@@ -40,6 +41,14 @@ export function Menu() {
   const [timeControl, setTimeControl] = useState<TimeControl>(DEFAULT_TIME_CONTROL);
   const [tweaksOpen, setTweaksOpen] = useState(false);
   const [clockOn, setClockOn] = useState(DEFAULT_CLOCK_ON);
+  const tweaks = useRef<HTMLDivElement>(null);
+
+  // El riel tiene alto fijo: lo que se despliega por debajo del borde se trae a la vista al acabar.
+  useEffect(() => {
+    const body = tweaks.current;
+    if (!tweaksOpen || body === null) return;
+    void Promise.allSettled(body.getAnimations().map((a) => a.finished)).then(() => reveal(body));
+  }, [tweaksOpen]);
 
   const savedSeat = loadSeat();
   // Al azar se dibuja con las blancas abajo: todavia no hay un lado que ensenar.
@@ -180,7 +189,7 @@ export function Menu() {
               {t('menu.options')}
             </button>
             {/* No es un <details>: su apertura solo se puede animar en algunos navegadores. */}
-            <div className="tweaks-body" id="tweaks">
+            <div ref={tweaks} className="tweaks-body" id="tweaks">
               <div>
                 {game === 'mined' && (
                   <section>

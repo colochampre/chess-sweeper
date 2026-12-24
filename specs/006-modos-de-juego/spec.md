@@ -50,10 +50,19 @@ Es el mismo motor sin minas, no una segunda copia de las reglas.
 - **AC-402** El contador es minas menos banderas y puede ser negativo. El cronometro arranca con la
   primera casilla y se para al terminar. Los dos se quedan en el limite de sus tres cifras.
 - **AC-403** La cara es un boton que reinicia la partida.
-- **AC-404** En un telefono el tablero de 99 minas va de pie, 30x16: tumbado no entra.
+- **AC-404** El tablero de 99 minas va de pie, 30x16, cuando la pantalla es mas alta que ancha o no
+  llega a 540px, y tumbado en las demas. Es solo como se dibuja: girar el telefono o cambiar el tamano
+  de la ventana lo recoloca al momento, sin tocar la partida.
 - **AC-405** El tablero del menu se juega directamente, sin una accion para empezar. Irse a una
   carrera o a otro juego abandona la partida. La accion primaria, como en los otros dos juegos, es
   jugar contra alguien: la carrera online.
+- **AC-406** A lo ancho el tablero se ve siempre entero. Si no cabe, primero cede el riel, hasta 280px,
+  y despues las casillas.
+- **AC-407** Lo que va debajo del tablero, el boton y la ayuda, empieza y termina donde el, sea cual sea
+  el nivel.
+
+AC-404 esta cubierto en parte en `packages/client/tests/sweeper.test.ts`: que la partida no depende de
+la pantalla. Como se coloca, AC-406 y AC-407 son maquetado y se comprueban a mano.
 
 ## FR-5 · Carrera
 
@@ -66,7 +75,9 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-505** Cada jugador solo puede tocar su tablero. El del rival se ve, pero no responde.
 - **AC-506** Los dos campos tienen las mismas minas y el mismo tamano, pero repartidas de forma
   distinta: con el mismo campo, mirar el tablero del rival seria copiar.
-- **AC-507** El tablero de 99 minas va de pie, 30x16, porque la pantalla se parte en dos.
+- **AC-507** El tablero de 99 minas es de 30x16, de pie. Con la pantalla apaisada el propio se dibuja
+  tumbado, para jugarlo mas grande, y el del rival sigue de pie a su lado, con el mismo alto: esta para
+  verlo de reojo.
 - **AC-508** Encima de cada tablero van su contador y su cara. La cara informa: no se puede pulsar.
   No hay cronometro.
 - **AC-509** Las minas viven en el servidor y no salen de el mientras ese tablero siga en juego.
@@ -79,6 +90,14 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-514** En un telefono se ve un tablero cada vez, el propio. El del rival se puede consultar
   cuando el tuyo ya no se juega: porque explotaste o porque la carrera termino. La revancha
   devuelve al propio.
+- **AC-515** Mientras falte alguien por pulsar Listo se dice que la carrera empieza cuando lo esten los
+  dos; y con el tuyo ya pulsado, que falta el del rival.
+- **AC-516** El boton de Listo va en medio, encima de los tableros, con esa frase al lado, y no se mueve
+  al pulsarlo. El de volver al menu va aparte, a la derecha. En un telefono van los dos bajo la frase.
+- **AC-517** El codigo de sala se ve en el sitio del tablero del rival, y solo hasta que llega.
+- **AC-518** Al pulsar Listo, si el tablero queda cortado por abajo, la pagina baja hasta el con una
+  animacion suave, o sin ella si el sistema pide menos movimiento. En un telefono de pie el tablero de 99
+  minas mide como mucho lo que la pantalla, para que ahi se vea entero, con casillas de 16px como minimo.
 
 ## FR-6 · Sonido al destapar
 
@@ -92,17 +111,24 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 
 ## FR-7 · Controles del buscaminas
 
-Los del buscaminas de Windows 7. Valen para el individual y para la carrera.
+Los del buscaminas de Windows 7, salvo que en un numero basta un clic. Valen para el individual y para
+la carrera.
 
 - **AC-701** Con el dedo, un toque destapa y mantenerlo 220 ms pone o quita la bandera. Un toque en un
   numero destapa alrededor.
 - **AC-702** Con el raton, el izquierdo destapa al soltar, en la casilla en que se suelte. El derecho
   pone o quita la bandera al pulsar.
-- **AC-703** Destapar alrededor de un numero pide doble clic izquierdo o los dos botones a la vez. Un
-  clic suelto en un numero no hace nada.
-- **AC-704** La casilla bajo el raton se ilumina. Con los dos botones pulsados se iluminan las tapadas
-  de alrededor, menos las que llevan bandera, y se destapan al soltar.
-- **AC-705** Las flechas recorren el tablero, y la casilla activa se ilumina como con el raton encima.
-  Enter destapa y Shift+Enter, con cualquiera de los dos Shift, pone o quita la bandera.
-- **AC-706** En un numero, Shift+Enter equivale a los dos botones a la vez: ilumina las de alrededor
+- **AC-703** Un clic izquierdo en un numero destapa alrededor al soltar, y los dos botones a la vez
+  tambien. Si al numero le faltan banderas, no hace nada (AC-304).
+- **AC-704** La casilla bajo el raton se ilumina. Con un numero pulsado, o con los dos botones, se
+  iluminan las tapadas de alrededor, menos las que llevan bandera, y se destapan al soltar.
+- **AC-705** Las flechas recorren el tablero tal como se ve, tambien de pie, y la casilla activa se
+  ilumina como con el raton encima.
+  Enter destapa y Shift+Enter, con cualquiera de los dos Shift, pone o quita la bandera. La barra
+  espaciadora hace lo mismo que Enter, sola o con Shift.
+- **AC-706** En un numero, Shift con Enter o Espacio equivale a los dos botones a la vez: ilumina las de alrededor
   mientras se mantiene y las destapa al soltar.
+- **AC-707** En el Ajedrez Minado el dedo pone la bandera igual: manteniendo los mismos 220 ms sobre una
+  casilla tapada, sin mover al levantarse. En las demas, tocar despacio es tocar.
+- **AC-708** La ayuda bajo el tablero, en los dos juegos con minas, cuenta los controles de aquello con lo
+  que se apunta, el raton o el dedo. Lo dice el navegador (`pointer`), no el tamano de la pantalla.

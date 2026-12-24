@@ -50,7 +50,11 @@ export function Picker<T extends string>({ options, value, onPick, label, classN
 
   const onKeyDown = (e: KeyboardEvent): void => {
     if (!open) return;
-    if (e.key === 'Escape') return close();
+    if (e.key === 'Escape') {
+      // Dentro del cajon, Escape cierra primero el menu y no las dos cosas.
+      e.stopPropagation();
+      return close();
+    }
     if (e.key === 'Tab') return setOpen(false);
     const at = items.current.findIndex((el) => el === document.activeElement);
     const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[e.key];

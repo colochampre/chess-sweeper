@@ -9,6 +9,12 @@ import { ConfirmLeave } from './ConfirmLeave.js';
 import { useSecondsLeft } from './Hud.js';
 import { SweeperBoard, type SweeperBoardProps } from './SweeperBoard.js';
 
+/**
+ * Lo que se espera antes de subir al resultado. Deja ver como quedo el tablero, y que quien seguia
+ * tocando casillas no se encuentre un boton bajo el dedo.
+ */
+const RESULT_DELAY_MS = 700;
+
 /** La hora, refrescada solo mientras hay una cuenta atras que dibujar. */
 function useCountdownClock(startsAt: number | null): number {
   const [now, setNow] = useState(() => Date.now());
@@ -84,12 +90,20 @@ export function SweeperRace() {
   const now = useCountdownClock(race?.startsAt ?? null);
   const secondsLeft = useSecondsLeft(s.online.opponentDeadline);
   const [peek, setPeek] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
   const split = useRef<HTMLDivElement>(null);
   const peekable = race !== null && canPeek(race.view, phaseNow(race, now));
   // La revancha devuelve al tablero propio: no se empieza mirando el del otro.
   useEffect(() => {
     if (!peekable) setPeek(false);
   }, [peekable]);
+  // El resultado y la revancha estan en la barra, que en un telefono queda por encima (AC-519 de 006).
+  const over = race !== null && phaseNow(race, now) === 'over';
+  useEffect(() => {
+    if (!over) return;
+    const id = window.setTimeout(() => reveal(bar.current), RESULT_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [over]);
   if (race === null) return null;
 
   const { view } = race;
@@ -107,7 +121,7 @@ export function SweeperRace() {
 
   return (
     <div className="race">
-      <div className={`panel race-bar${outcome === null ? '' : ` ${outcome}`}`}>
+      <div ref={bar} className={`panel race-bar${outcome === null ? '' : ` ${outcome}`}`}>
         <strong className="race-status" role="status">
           {s.online.connected ? t(raceStatus(view, phase)) : t('hud.reconnecting')}
         </strong>

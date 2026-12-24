@@ -19,6 +19,8 @@ Se cambia de uno a otro con el icono que está junto al título. A los dos ajedr
 contra la máquina o de a dos en el mismo dispositivo. Para jugar online con un amigo basta con
 pasarle el código de la sala.
 
+Arriba a la derecha se elige el tema, claro u oscuro, y el idioma.
+
 ## Cómo se juega al Ajedrez Minado
 
 Valen las reglas del ajedrez, con estos añadidos:

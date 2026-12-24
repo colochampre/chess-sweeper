@@ -1,18 +1,4 @@
 :root {
-  --board-light: #ebecd0;
-  --board-dark: #739552;
-  --fog: #bdbdbd;
-  --fog-hi: #ffffff;
-  --fog-lo: #7b7b7b;
-  --bg: #262421;
-  --bg-soft: #312e2b;
-  --line: #3d3a37;
-  --text: #e9e5df;
-  --muted: #9b958c;
-  --accent: #7fa650;
-  --accent-hi: #a9d16b;
-  --accent-lo: #46632a;
-  --danger: #d4483b;
   --flip: 560ms;
   /* Todo lo que se despliega lo hace igual: el cajon, el selector de juego y las opciones. */
   --unfold: 0.2s ease-out;
@@ -41,8 +27,8 @@ button {
   transition: background 0.12s, border-color 0.12s;
 }
 button:hover:not(:disabled) {
-  background: #3b3835;
-  border-color: #56524d;
+  background: var(--bg-hover);
+  border-color: var(--line-hi);
 }
 button:disabled {
   opacity: 0.45;
@@ -51,11 +37,11 @@ button:disabled {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #1d2b12;
+  color: var(--on-accent);
   font-weight: 700;
 }
 button.primary:hover {
-  background: #8fb75c;
+  background: var(--accent-hover);
 }
 button.ghost {
   background: transparent;
@@ -111,31 +97,31 @@ button.danger:hover:not(:disabled) {
     (var(--stage-col) - min(var(--stage-col), var(--board-max), calc(100vh - var(--chrome)))) / 2
   );
 }
-/* El icono del titulo es el selector de juego (FR-1 de 006). */
-.game-switch {
+/* Un icono que despliega opciones: el juego, junto al titulo (FR-1 de 006), y el tema (FR-12 de 004). */
+.picker {
   position: relative;
 }
-.game-switch-button {
+.picker-button {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   padding: 0.2rem 0.55rem 0.2rem 0.3rem;
 }
-.game-switch-button img {
+.picker-button img {
   width: 36px;
   height: 36px;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 2px 6px var(--shadow));
 }
-.game-switch-button .caret {
+.picker-button .caret {
   border: 5px solid transparent;
   border-top-color: var(--muted);
   border-bottom: 0;
   transition: transform 0.15s;
 }
-.game-switch-button[aria-expanded='true'] .caret {
+.picker-button[aria-expanded='true'] .caret {
   transform: rotate(180deg);
 }
-.game-switch-menu {
+.picker-menu {
   position: absolute;
   top: calc(100% + 0.4rem);
   left: 0;
@@ -144,9 +130,9 @@ button.danger:hover:not(:disabled) {
   max-width: calc(100vw - 2rem);
   padding: 0.35rem;
   background: var(--bg-soft);
-  border: 1px solid #56524d;
+  border: 1px solid var(--line-hi);
   border-radius: 8px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 10px 28px var(--shadow);
   visibility: hidden;
   opacity: 0;
   transform: translateY(-0.5rem);
@@ -155,7 +141,7 @@ button.danger:hover:not(:disabled) {
     opacity var(--unfold),
     visibility 0s 0.2s;
 }
-.game-switch-menu.open {
+.picker-menu.open {
   visibility: visible;
   opacity: 1;
   transform: none;
@@ -163,7 +149,7 @@ button.danger:hover:not(:disabled) {
     transform var(--unfold),
     opacity var(--unfold);
 }
-.game-switch-menu button {
+.picker-menu button {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -173,25 +159,42 @@ button.danger:hover:not(:disabled) {
   background: transparent;
   border-color: transparent;
 }
-.game-switch-menu button.active {
-  background: #37402c;
+.picker-menu button.active {
+  background: var(--selected);
   border-color: var(--accent);
 }
-.game-switch-menu img {
+.picker-menu img {
   width: 32px;
   height: 32px;
+}
+/* El tema va a la derecha, con el idioma: mas chico que el juego y con el menu hacia adentro. */
+.theme-switch {
+  margin-left: auto;
+}
+.theme-switch .picker-button {
+  height: 32px;
+  padding: 0 0.5rem 0 0.4rem;
+}
+.theme-switch svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.theme-switch .picker-menu {
+  left: auto;
+  right: 0;
 }
 /* El negro de la mina y la bandera se pierde sobre el fondo oscuro sin este cerco. */
 .game-switch img {
   padding: 2px;
-  background: var(--fog);
+  background: var(--icon-plate);
   border-radius: 5px;
 }
-.game-switch-menu span {
+.picker-menu span {
   display: flex;
   flex-direction: column;
 }
-.game-switch-menu small {
+.picker-menu small {
   color: var(--muted);
   font-size: 0.78rem;
 }
@@ -200,9 +203,8 @@ button.danger:hover:not(:disabled) {
   font-size: 1.5rem;
   letter-spacing: -0.02em;
 }
-/* Selector de idioma: al extremo derecho de la cabecera, redondo, con la bandera del idioma actual. */
+/* Selector de idioma: junto al del tema, redondo, con la bandera del idioma actual. */
 .lang-toggle {
-  margin-left: auto;
   flex: none;
   width: 32px;
   height: 32px;
@@ -211,8 +213,8 @@ button.danger:hover:not(:disabled) {
   overflow: hidden;
   display: grid;
   place-items: center;
-  border: 1px solid #56524d;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line-hi);
+  box-shadow: 0 2px 6px var(--shadow);
   transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
 }
 .lang-toggle svg {
@@ -222,11 +224,11 @@ button.danger:hover:not(:disabled) {
 }
 .lang-toggle:hover {
   transform: scale(1.1);
-  border-color: var(--accent-hi);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  border-color: var(--accent-bright);
+  box-shadow: 0 3px 10px var(--shadow);
 }
 .lang-toggle:focus-visible {
-  outline: 2px solid var(--accent-hi);
+  outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
 }
 .app-body h2 {
@@ -299,10 +301,10 @@ button.danger:hover:not(:disabled) {
 }
 .rail button:not(.primary, .danger, .start, .option.active, .rail-close, .tweaks-toggle),
 .rail .online-bar .code {
-  background-color: #3a3733;
+  background-color: var(--control);
 }
 .rail button:not(.primary, .danger, .start, .option.active, .tweaks-toggle):hover:not(:disabled) {
-  background-color: #464239;
+  background-color: var(--control-hover);
 }
 .rail .online-bar .code {
   background: none;
@@ -383,14 +385,14 @@ button.danger:hover:not(:disabled) {
   padding: 0.95rem 1rem;
   font-size: 1.05rem;
   font-weight: 800;
-  color: #14210a;
+  color: var(--on-accent);
   background: var(--accent);
   border: 3px solid;
   border-color: var(--accent-hi) var(--accent-lo) var(--accent-lo) var(--accent-hi);
   border-radius: 3px;
 }
 .start:hover:not(:disabled) {
-  background: #8fb75c;
+  background: var(--accent-hover);
 }
 .start:active {
   border-color: var(--accent-lo) var(--accent-hi) var(--accent-hi) var(--accent-lo);
@@ -498,7 +500,7 @@ button.danger:hover:not(:disabled) {
 .option.active,
 .option.active:hover {
   border-color: var(--accent);
-  background: #37402c;
+  background: var(--selected);
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 .option .swatch {
@@ -601,7 +603,7 @@ button.danger:hover:not(:disabled) {
   border-radius: 6px;
   overflow: hidden;
   /* Sombra simetrica: el tablero rota y una sombra con desplazamiento rotaria con el. */
-  box-shadow: 0 0 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 32px var(--shadow);
   user-select: none;
   transform: rotate(0deg);
   transition: transform var(--flip) cubic-bezier(0.66, 0, 0.34, 1);
@@ -618,14 +620,14 @@ button.danger:hover:not(:disabled) {
 }
 .board .piece img,
 .board .number,
-.board .cell > img,
+.board .cell > svg,
 .board .coord,
 .board .fog {
   transition: transform var(--flip) cubic-bezier(0.66, 0, 0.34, 1);
 }
 .board.flipped .piece img,
 .board.flipped .number,
-.board.flipped .cell > img,
+.board.flipped .cell > svg,
 .board.flipped .coord,
 .board.flipped .fog {
   transform: rotate(180deg);
@@ -642,13 +644,14 @@ button.danger:hover:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--square);
   cursor: pointer;
 }
 .cell.light {
-  background: var(--board-light);
+  --square: var(--board-light);
 }
 .cell.dark {
-  background: var(--board-dark);
+  --square: var(--board-dark);
 }
 .cell.last::before {
   content: '';
@@ -694,7 +697,9 @@ button.danger:hover:not(:disabled) {
   pointer-events: none;
 }
 
+/* Negra siempre: va sobre el tablero de ajedrez, que no cambia con el tema. */
 .cell .mine {
+  --icon-ink: #111;
   position: relative;
   z-index: 3;
   width: 66%;
@@ -707,6 +712,15 @@ button.danger:hover:not(:disabled) {
   background: var(--fog);
   border: min(0.7vmin, 5px) solid;
   border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
+}
+/* Un toque del color de la casilla que tapa: el damero se sigue leyendo bajo la niebla (AC-1308). */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .fog {
+    --hi: color-mix(in srgb, var(--square) var(--fog-tint), var(--fog-hi));
+    --lo: color-mix(in srgb, var(--square) var(--fog-tint), var(--fog-lo));
+    background: color-mix(in srgb, var(--square) var(--fog-tint), var(--fog));
+    border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+  }
 }
 .cell .flag {
   position: absolute;
@@ -729,6 +743,10 @@ button.danger:hover:not(:disabled) {
   inset: 5%;
   border-radius: 50%;
   border: min(1.2vmin, 9px) solid rgba(0, 0, 0, 0.3);
+}
+/* Sobre la niebla no se ve la misma sombra que sobre el tablero: depende del tema. */
+.fog ~ .target-dot {
+  background: var(--target-on-fog);
 }
 .coord {
   position: absolute;
@@ -823,18 +841,18 @@ button.danger:hover:not(:disabled) {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: #1b1a18;
+  background: var(--inset);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.4rem 0.6rem;
   font-family: 'Consolas', monospace;
   font-size: 1.35rem;
-  color: #ff3b30;
+  color: var(--counter);
 }
 .counter img {
   width: 24px;
   padding: 2px;
-  background: var(--fog);
+  background: var(--icon-plate);
   border-radius: 4px;
 }
 .counter .label {
@@ -890,7 +908,7 @@ button.danger:hover:not(:disabled) {
 }
 .panel.error {
   border-color: var(--danger);
-  color: #ffb3ad;
+  color: var(--danger-text);
   font-size: 0.85rem;
 }
 
@@ -917,7 +935,7 @@ button.danger:hover:not(:disabled) {
 .balance .seed-row input {
   flex: 1;
   min-width: 0;
-  background: #1b1a18;
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: 5px;
   color: var(--text);
@@ -925,7 +943,7 @@ button.danger:hover:not(:disabled) {
   font: inherit;
 }
 .balance code {
-  background: #1b1a18;
+  background: var(--inset);
   padding: 0.1rem 0.3rem;
   border-radius: 3px;
 }
@@ -981,17 +999,17 @@ button.danger:hover:not(:disabled) {
   font-family: 'Consolas', monospace;
   font-size: 1.15rem;
   letter-spacing: 0.14em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .online-bar .status {
   margin-left: auto;
   font-size: 0.76rem;
 }
 .online-bar .status.on {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .online-bar .status.off {
-  color: #d9a441;
+  color: var(--warn);
 }
 /* Va dentro del panel de acciones, con el resto de opciones del tablero. */
 .draw-offer {
@@ -1012,7 +1030,7 @@ button.danger:hover:not(:disabled) {
 }
 .join-row input {
   flex: 1;
-  background: #1b1a18;
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: 6px;
   color: var(--text);
@@ -1042,14 +1060,14 @@ button.danger:hover:not(:disabled) {
   font-family: 'Consolas', monospace;
   font-size: 2rem;
   letter-spacing: 0.32em;
-  color: var(--accent);
+  color: var(--accent-text);
   padding-left: 0.32em;
 }
 .room-code small {
   color: var(--muted);
 }
 .app code {
-  background: #1b1a18;
+  background: var(--inset);
   padding: 0.1rem 0.35rem;
   border-radius: 3px;
 }
@@ -1065,7 +1083,7 @@ button.danger:hover:not(:disabled) {
 }
 /* El que corre se distingue de un vistazo: sin esto hay que leer los dos para saber. */
 .clock.ticking {
-  outline: 2px solid var(--accent-hi);
+  outline: 2px solid var(--accent-bright);
 }
 .clock.low {
   background: #4d0a04;
@@ -1088,7 +1106,7 @@ button.danger:hover:not(:disabled) {
   color: var(--muted);
 }
 .counter.stall.close {
-  color: #d9a441;
+  color: var(--warn);
 }
 
 /* Buscando rival no hay codigo que ensenar: los puntos ocupan su sitio sin fingir uno. */
@@ -1163,7 +1181,7 @@ button.danger:hover:not(:disabled) {
   width: max-content;
   margin: 0 auto;
   padding: var(--pad);
-  background: #c6c6c6;
+  background: var(--frame);
   border: var(--bevel) solid;
   border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
   user-select: none;
@@ -1221,7 +1239,7 @@ button.danger:hover:not(:disabled) {
   border-radius: 0;
 }
 button.face:hover:not(:disabled) {
-  background: #cfcfcf;
+  background: var(--fog-hover);
   border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
 }
 /* Hundida: apretandola, o siempre en carrera, donde informa y no se pulsa (AC-508). */
@@ -1230,7 +1248,7 @@ button.face:active:not(:disabled),
   border-color: var(--fog-lo) var(--fog-hi) var(--fog-hi) var(--fog-lo);
 }
 .face.fixed {
-  background: #b0b0b0;
+  background: color-mix(in srgb, var(--fog) 93%, black);
 }
 .face svg {
   width: 30px;
@@ -1251,8 +1269,8 @@ button.face:active:not(:disabled),
   place-items: center;
   position: relative;
   overflow: hidden;
-  background: var(--fog);
-  border: 0 solid #8f8f8f;
+  background: var(--open);
+  border: 0 solid var(--open-line);
   border-width: 1px 0 0 1px;
   font: 900 calc(var(--side, var(--cell)) * 0.68) / 1 'Consolas', 'Courier New', monospace;
   cursor: default;
@@ -1260,6 +1278,7 @@ button.face:active:not(:disabled),
 .sw.covered {
   border: calc(var(--side, var(--cell)) * 0.11) solid;
   border-color: var(--fog-hi) var(--fog-lo) var(--fog-lo) var(--fog-hi);
+  background: var(--fog);
   cursor: pointer;
 }
 .sweeper-cells.static .sw {
@@ -1273,22 +1292,25 @@ button.face:active:not(:disabled),
 /* Con el dedo el :hover se queda pegado a la ultima casilla, y con las flechas sobraria. */
 @media (hover: hover) {
   .sweeper-cells:not(.static, .keys) .sw.covered:hover {
-    background: #dcdfe6;
+    background: var(--fog-hover);
   }
 }
 /* Hundidas y algo mas claras: es lo que se destaparia al soltar. */
 .sweeper-cells .sw.covered.pressed {
-  border: 1px solid #a9adb6;
-  background: #d3d8e2;
+  border: 1px solid var(--fog-pressed-line);
+  background: var(--fog-pressed);
 }
 /* La casilla de las flechas se ve como con el raton encima, tambien si ya esta destapada. */
 .sw.cursor {
-  background: #dcdfe6;
+  background: var(--open-hover);
+}
+.sw.covered.cursor {
+  background: var(--fog-hover);
 }
 .sw.exploded {
-  background: #ff2a1a;
+  background: var(--exploded);
 }
-.sw img {
+.sw svg {
   width: 82%;
   pointer-events: none;
 }
@@ -1320,7 +1342,7 @@ button.face:active:not(:disabled),
 .race-code .code {
   font-family: 'Consolas', monospace;
   letter-spacing: 0.14em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .race-status {
   flex: 1 1 14rem;
@@ -1331,7 +1353,7 @@ button.face:active:not(:disabled),
 }
 .race-bar.won {
   border-color: var(--accent);
-  background: #37402c;
+  background: var(--selected);
 }
 .race-bar.lost {
   border-color: var(--danger);
@@ -1364,10 +1386,10 @@ button.face:active:not(:disabled),
 }
 .race-name .note {
   font-size: 0.8rem;
-  color: #d9a441;
+  color: var(--warn);
 }
 .race-name .note.on {
-  color: var(--accent-hi);
+  color: var(--accent-bright);
 }
 /* Encima de los dos tableros: mientras se cuenta no hay nada que tocar. */
 .race-count {
@@ -1385,6 +1407,7 @@ button.face:active:not(:disabled),
   height: 9rem;
   border-radius: 50%;
   background: rgba(18, 17, 15, 0.88);
+  color: #e9e5df;
   font-size: 5.5rem;
   font-weight: 800;
   animation: count-in 0.25s ease-out;
@@ -1430,23 +1453,25 @@ button.face:active:not(:disabled),
   }
   .app-head {
     margin: 0 0 0.6rem;
-    gap: 0.6rem;
+    gap: clamp(0.35rem, 1.6vw, 0.6rem);
   }
+  /* En una linea junto a los botones; si aun asi no entra, dos lineas miden lo que ellos. */
   .app-head h1 {
-    font-size: 1.2rem;
+    font-size: clamp(0.92rem, 4.2vw, 1.2rem);
+    line-height: 1.1;
     min-width: 0;
   }
-  /* El menu se cuelga de la cabecera y no del boton: desde el boton se saldria por la derecha. */
+  /* El menu de juegos se cuelga de la cabecera y no del boton: desde el boton se saldria por la derecha. */
   .app-head {
     position: relative;
   }
   .game-switch {
     position: static;
   }
-  .game-switch-menu {
+  .game-switch .picker-menu {
     max-width: 100%;
   }
-  .game-switch-button img {
+  .picker-button img {
     width: 32px;
     height: 32px;
   }
@@ -1516,7 +1541,7 @@ button.face:active:not(:disabled),
   .status-line .room code {
     font-size: 1.1rem;
     letter-spacing: 0.14em;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .status-line .room small,
   .status-line .room span {
@@ -1528,7 +1553,7 @@ button.face:active:not(:disabled),
   .status-line .mines img {
     width: 22px;
     padding: 1px;
-    background: var(--fog);
+    background: var(--icon-plate);
     border-radius: 4px;
   }
   .side-bar .graveyard img {
@@ -1589,7 +1614,7 @@ button.face:active:not(:disabled),
   .app-body .rail.open {
     visibility: visible;
     transform: none;
-    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+    box-shadow: -10px 0 30px var(--shadow);
     transition: transform var(--unfold);
   }
   .app-body .rail.always {
@@ -1620,17 +1645,22 @@ button.face:active:not(:disabled),
   .app-body .rail.open,
   .rail-backdrop,
   .rail-backdrop.open,
-  .game-switch-menu,
-  .game-switch-menu.open,
+  .picker-menu,
+  .picker-menu.open,
   .tweaks-body,
   .tweaks.open .tweaks-body {
     transition: none;
   }
 }
 
-@media (max-width: 380px) {
-  .app-head h1 {
-    font-size: 1.05rem;
+@media (max-width: 480px) {
+  .theme-switch .picker-button {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .theme-switch .caret {
+    display: none;
   }
 }
 /* En la carrera de pie manda el ancho: un tablero alto se desplaza, uno estrecho no se acierta. */
@@ -1672,14 +1702,14 @@ button.face:active:not(:disabled),
   }
   .race-tabs button[aria-pressed='true'] {
     border-color: var(--accent);
-    background: #37402c;
+    background: var(--selected);
   }
   .race-tabs .note {
     font-size: 0.78rem;
-    color: #d9a441;
+    color: var(--warn);
   }
   .race-tabs .note.on {
-    color: var(--accent-hi);
+    color: var(--accent-bright);
   }
   .race-tabs ~ .race-split .race-name {
     display: none;

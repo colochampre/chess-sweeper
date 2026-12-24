@@ -9,18 +9,8 @@ export const pieceSrc = (type: PieceType, color: Color): string =>
 export const MINE_SRC = '/assets/icons/mine.svg';
 export const FLAG_SRC = '/assets/icons/flag.svg';
 
-/** Colores clasicos del Buscaminas para los numeros de casillas vecinas. */
-export const NUMBER_COLORS: readonly string[] = [
-  'transparent',
-  '#0000ff',
-  '#008200',
-  '#ff0000',
-  '#000084',
-  '#840000',
-  '#008284',
-  '#000000',
-  '#808080',
-];
+/** El color del numero de minas vecinas. Cual es depende de donde se pinta: ver `themes.css`. */
+export const numberColor = (n: number | string): string => `var(--num-${n})`;
 
 /** Duraciones de animacion, en ms. */
 export const ANIM = {

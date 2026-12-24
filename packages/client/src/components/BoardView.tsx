@@ -1,9 +1,10 @@
 import type { Square } from '@cm/engine';
 import { cellTransform, displayOrder, isLightSquare, toCell } from '../coords.js';
 import { registerPiece } from '../anim/pieceRefs.js';
-import { FLAG_SRC, MINE_SRC, NUMBER_COLORS, pieceSrc } from '../theme.js';
+import { FLAG_SRC, MINE_SRC, numberColor, pieceSrc } from '../theme.js';
 import type { BoardScene } from '../boardScene.js';
 import { useT } from '../lang.js';
+import { Icon } from './Icon.js';
 
 export interface BoardViewProps {
   scene: BoardScene;
@@ -85,14 +86,14 @@ export function BoardView({
               {revealed && n !== null && n > 0 && (
                 <span
                   className={hasPiece ? 'number badge' : 'number'}
-                  style={{ color: NUMBER_COLORS[n] }}
+                  style={{ color: numberColor(n) }}
                 >
                   {n}
                 </span>
               )}
-              {scene.craters[sq] && <img className="mine" src={MINE_SRC} alt={t('board.mine')} />}
+              {scene.craters[sq] && <Icon className="mine" src={MINE_SRC} label={t('board.mine')} />}
               {!revealed && <div className="fog" />}
-              {!revealed && scene.flags[sq] && <img className="flag" src={FLAG_SRC} alt={t('board.flag')} />}
+              {!revealed && scene.flags[sq] && <Icon className="flag" src={FLAG_SRC} label={t('board.flag')} />}
               {targets.has(sq) && <div className={hasPiece ? 'target-ring' : 'target-dot'} />}
               {file && <span className="coord file">{file}</span>}
               {rank && <span className="coord rank">{rank}</span>}

@@ -33,6 +33,9 @@ const es = {
   'rail.open': 'Abrir opciones',
   'rail.close': 'Cerrar opciones',
   'lang.switch': 'Cambiar a ingles',
+  'theme.pick': 'Elegir tema: {theme}',
+  'theme.dark': 'Oscuro',
+  'theme.light': 'Claro',
 
   // --- Juegos ---
   'game.pick': 'Elegir juego: {game}',
@@ -271,6 +274,9 @@ const en: Record<Key, string> = {
   'rail.open': 'Open options',
   'rail.close': 'Close options',
   'lang.switch': 'Switch to Spanish',
+  'theme.pick': 'Choose theme: {theme}',
+  'theme.dark': 'Dark',
+  'theme.light': 'Light',
 
   'game.pick': 'Choose game: {game}',
   'game.mined.hint': 'Chess with hidden mines',

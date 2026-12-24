@@ -1,0 +1,142 @@
+/*
+ * Los colores (FR-12 de 004). `styles.css` no escribe los que cambian con el tema: los pide aqui.
+ *
+ * Para anadir un tema: un bloque `[data-theme='x']` con las MISMAS variables que los demas y su
+ * entrada en `COLOR_THEMES` (colorTheme.ts). Si falta una variable, falla el test de AC-1304.
+ */
+
+/* Lo que es igual en todos: el tablero de ajedrez (AC-1305). Las piezas son archivos aparte. */
+:root {
+  --board-light: #ebecd0;
+  --board-dark: #739552;
+  /* La chapa gris bajo los iconos negros: sin ella se pierden sobre un fondo oscuro. */
+  --icon-plate: #bdbdbd;
+}
+
+/* `:root` a secas: es el que vale sin tema elegido, o si el guardado ya no existe (AC-1302). */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Pagina: cuanto mas elevado, mas claro. */
+  --bg: #262421;
+  --bg-soft: #312e2b;
+  --bg-hover: #3b3835;
+  --control: #3a3733;
+  --control-hover: #464239;
+  --inset: #1b1a18;
+  --field: #1b1a18;
+  --selected: #37402c;
+  --line: #3d3a37;
+  --line-hi: #56524d;
+  --text: #e9e5df;
+  --muted: #9b958c;
+  --shadow: rgba(0, 0, 0, 0.55);
+
+  /* El verde: de relleno, su bisel, y el que se lee como texto o se ve como contorno. */
+  --accent: #7fa650;
+  --accent-hover: #8fb75c;
+  --accent-hi: #a9d16b;
+  --accent-lo: #46632a;
+  --on-accent: #14210a;
+  --accent-text: #7fa650;
+  --accent-bright: #a9d16b;
+
+  --danger: #d4483b;
+  --danger-text: #ffb3ad;
+  --warn: #d9a441;
+  --counter: #ff3b30;
+
+  /*
+   * Buscaminas: casilla tapada con su bisel, casilla abierta, y el marco que las rodea. `--fog-tint`
+   * es cuanto toma la tapada del color de su casilla en el Ajedrez Minado (AC-1308).
+   */
+  --fog: #3d3d3d;
+  --fog-hi: #525252;
+  --fog-lo: #292929;
+  --fog-tint: 14%;
+  --fog-hover: #4a4a4a;
+  --fog-pressed: #454a54;
+  --fog-pressed-line: #5a606b;
+  --open: #303030;
+  --open-hover: #171b24;
+  --open-line: #333333;
+  --frame: #333333;
+  --exploded: #a3201a;
+  --target-on-fog: rgba(255, 255, 255, 0.3);
+  --icon-ink: #b8b8b8;
+  --icon-flag: #f03a2e;
+
+  --num-1: #3d4aba;
+  --num-2: #186610;
+  --num-3: #821f1f;
+  --num-4: #7c40b3;
+  --num-5: #b55d28;
+  --num-6: #1f7f80;
+  --num-7: #a6a6a6;
+  --num-8: #707070;
+}
+
+/*
+ * Los colores clasicos de los numeros. Son los del buscaminas claro, y tambien los del tablero de
+ * ajedrez con cualquier tema: alli van sobre el verde y el crema, que no cambian (AC-1306). Despues del oscuro:
+ * `:root` pesa lo mismo que `[data-theme]`, asi que gana el que este mas abajo.
+ */
+.board,
+[data-theme='light'] {
+  --num-1: #0000ff;
+  --num-2: #008200;
+  --num-3: #ff0000;
+  --num-4: #000084;
+  --num-5: #840000;
+  --num-6: #008284;
+  --num-7: #000000;
+  --num-8: #808080;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #ebe8dd;
+  --bg-soft: #f7f5ee;
+  --bg-hover: #ffffff;
+  --control: #ffffff;
+  --control-hover: #eeeadd;
+  --inset: #e4e0d2;
+  --field: #ffffff;
+  --selected: #dfe9cd;
+  --line: #d3cebf;
+  --line-hi: #a9a392;
+  --text: #2a2824;
+  --muted: #625d53;
+  --shadow: rgba(70, 60, 35, 0.3);
+
+  --accent: #7fa650;
+  --accent-hover: #8fb75c;
+  --accent-hi: #a9d16b;
+  --accent-lo: #46632a;
+  --on-accent: #14210a;
+  --accent-text: #47681f;
+  --accent-bright: #47681f;
+
+  --danger: #b8321f;
+  --danger-text: #9c2415;
+  --warn: #855600;
+  --counter: #c02418;
+
+  --fog: #bdbdbd;
+  --fog-hi: #ffffff;
+  --fog-lo: #7b7b7b;
+  --fog-tint: 28%;
+  --fog-hover: #dcdfe6;
+  --fog-pressed: #d3d8e2;
+  --fog-pressed-line: #a9adb6;
+  --open: #bdbdbd;
+  --open-hover: #dcdfe6;
+  --open-line: #8f8f8f;
+  --frame: #c6c6c6;
+  --exploded: #ff2a1a;
+  --target-on-fog: rgba(0, 0, 0, 0.3);
+  --icon-ink: #111111;
+  --icon-flag: #d40000;
+}

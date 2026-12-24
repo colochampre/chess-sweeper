@@ -6,6 +6,7 @@ import { Lobby } from './components/Lobby.js';
 import { BalancePanel } from './components/BalancePanel.js';
 import { LangToggle } from './components/LangToggle.js';
 import { GameSwitch } from './components/GameSwitch.js';
+import { ThemeSwitch } from './components/ThemeSwitch.js';
 import { SweeperMenu } from './components/SweeperMenu.js';
 import { SweeperRace } from './components/SweeperRace.js';
 import { Rail, RailToggle } from './components/Rail.js';
@@ -44,6 +45,7 @@ export function App() {
       <header className="app-head">
         <h1>{title}</h1>
         <GameSwitch />
+        <ThemeSwitch />
         <LangToggle />
         <RailToggle />
       </header>

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RacePhase, RaceSideView } from '@cm/engine';
 import { useGame } from '../store.js';
 import { useT } from '../lang.js';
 import type { Key } from '../i18n.js';
+import { reveal } from '../reveal.js';
 import { canPeek, canSweep, countdownNumber, phaseNow, raceStatus, readyLabel, sideNote } from '../race.js';
 import { ConfirmLeave } from './ConfirmLeave.js';
 import { useSecondsLeft } from './Hud.js';
@@ -83,6 +84,7 @@ export function SweeperRace() {
   const now = useCountdownClock(race?.startsAt ?? null);
   const secondsLeft = useSecondsLeft(s.online.opponentDeadline);
   const [peek, setPeek] = useState(false);
+  const split = useRef<HTMLDivElement>(null);
   const peekable = race !== null && canPeek(race.view, phaseNow(race, now));
   // La revancha devuelve al tablero propio: no se empieza mirando el del otro.
   useEffect(() => {
@@ -95,32 +97,31 @@ export function SweeperRace() {
   const count = countdownNumber(race, now);
   const ready = readyLabel(view, phase);
   const outcome = phase === 'over' ? view.outcome : null;
+  const { files, ranks } = view.you.board;
+
+  const pressReady = (): void => {
+    s.readyForRace(!view.you.ready);
+    // Lo siguiente es jugar: si el tablero queda cortado por abajo, se baja hasta el (AC-518 de 006).
+    if (!view.you.ready) reveal(split.current, 'end');
+  };
 
   return (
     <div className="race">
       <div className={`panel race-bar${outcome === null ? '' : ` ${outcome}`}`}>
-        {!s.online.searching && (
-          <span className="race-code">
-            <span className="label">{t('hud.room')}</span>
-            <strong className="code">{s.online.code ?? '—'}</strong>
-          </span>
-        )}
         <strong className="race-status" role="status">
           {s.online.connected ? t(raceStatus(view, phase)) : t('hud.reconnecting')}
         </strong>
-        <div className="race-actions">
-          {ready !== null && (
-            <button
-              className={view.you.ready ? undefined : 'primary'}
-              onClick={() => s.readyForRace(!view.you.ready)}
-            >
-              {t(ready)}
-            </button>
-          )}
-          <button className="ghost" onClick={s.askLeave}>
-            {t('hud.menu')}
+        {ready !== null && (
+          <button
+            className={`race-ready${view.you.ready ? '' : ' primary'}`}
+            onClick={pressReady}
+          >
+            {t(ready)}
           </button>
-        </div>
+        )}
+        <button className="race-menu ghost" onClick={s.askLeave}>
+          {t('hud.menu')}
+        </button>
       </div>
 
       {s.error && <div className="panel error">{t(s.error)}</div>}
@@ -138,7 +139,10 @@ export function SweeperRace() {
         </div>
       )}
 
-      <div className={`race-split${peek && peekable ? ' peeking' : ''}`}>
+      <div
+        ref={split}
+        className={`race-split${ranks > files ? ' tall' : ''}${peek && peekable ? ' peeking' : ''}`}
+      >
         <Side
           name="side.you"
           side={view.you}

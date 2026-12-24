@@ -54,8 +54,9 @@ const es = {
   'sweeper.raceMatch': 'Carrera online',
   'sweeper.raceMatchHint': 'Te buscamos un rival: gana el primero que limpia su tablero',
   'sweeper.raceFriend': 'Carrera con un amigo',
-  'sweeper.help': 'Clic: destapar. Clic derecho o mantener: bandera.',
-  'sweeper.helpChord': 'Doble clic en un numero, o los dos botones: destapar alrededor. Tambien con flechas, Enter y Shift+Enter.',
+  'sweeper.help':
+    'Clic: destapar. Clic derecho: bandera. Clic en un numero: destapar alrededor. Teclado: flechas y Enter o Espacio, con Shift para la bandera.',
+  'sweeper.helpTouch': 'Toque: destapar. Mantener: bandera. Toque en un numero: destapar alrededor.',
   'sweeper.won': 'Tablero limpio en {secs} s.',
   'sweeper.lost': 'Pisaste una mina.',
   'sweeper.restart': 'Reiniciar',
@@ -68,7 +69,7 @@ const es = {
 
   // --- Carrera ---
   'race.noRival': 'Esperando a que llegue tu rival.',
-  'race.pressReady': 'Pulsa Listo para empezar.',
+  'race.bothReady': 'Empieza cuando los dos esten listos.',
   'race.waitingReady': 'Falta que tu rival este listo.',
   'race.getReady': 'Preparate…',
   'race.go': 'Gana el primero que limpia su tablero.',
@@ -88,7 +89,8 @@ const es = {
   'race.side.left': 'Se fue',
 
   // --- App ---
-  'app.caption': 'Clic derecho: poner o quitar una bandera roja.',
+  'app.caption': 'Clic derecho: poner o quitar una bandera.',
+  'app.captionTouch': 'Mantener: poner o quitar una bandera.',
 
   // --- Colores y piezas ---
   'color.w': 'Blancas',
@@ -292,8 +294,9 @@ const en: Record<Key, string> = {
   'sweeper.raceMatch': 'Online race',
   'sweeper.raceMatchHint': "We'll find you an opponent: first to clear their board wins",
   'sweeper.raceFriend': 'Race a friend',
-  'sweeper.help': 'Click: uncover. Right click or hold: flag.',
-  'sweeper.helpChord': 'Double-click a number, or press both buttons: uncover around it. Arrows, Enter and Shift+Enter work too.',
+  'sweeper.help':
+    'Click: uncover. Right click: flag. Click a number: uncover around it. Keyboard: arrows and Enter or Space, with Shift to flag.',
+  'sweeper.helpTouch': 'Tap: uncover. Hold: flag. Tap a number: uncover around it.',
   'sweeper.won': 'Board cleared in {secs} s.',
   'sweeper.lost': 'You hit a mine.',
   'sweeper.restart': 'Restart',
@@ -305,7 +308,7 @@ const en: Record<Key, string> = {
   'face.dead': 'Blown up',
 
   'race.noRival': 'Waiting for your opponent to arrive.',
-  'race.pressReady': 'Press Ready to start.',
+  'race.bothReady': 'It starts when you are both ready.',
   'race.waitingReady': 'Waiting for your opponent to be ready.',
   'race.getReady': 'Get ready…',
   'race.go': 'First to clear their board wins.',
@@ -324,7 +327,8 @@ const en: Record<Key, string> = {
   'race.side.away': 'Disconnected',
   'race.side.left': 'Left',
 
-  'app.caption': 'Right click: place or remove a red flag.',
+  'app.caption': 'Right click: place or remove a flag.',
+  'app.captionTouch': 'Hold: place or remove a flag.',
 
   'color.w': 'White',
   'color.b': 'Black',

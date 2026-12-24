@@ -1,10 +1,11 @@
+import { useEffect, useRef, type PointerEvent } from 'react';
 import type { Square } from '@cm/engine';
 import { cellTransform, displayOrder, isLightSquare, toCell } from '../coords.js';
 import { registerPiece } from '../anim/pieceRefs.js';
 import { FLAG_SRC, MINE_SRC, numberColor, pieceSrc } from '../theme.js';
 import type { BoardScene } from '../boardScene.js';
+import { HOLD_MS } from '../sweeperInput.js';
 import { useT } from '../lang.js';
-import { Icon } from './Icon.js';
 
 export interface BoardViewProps {
   scene: BoardScene;
@@ -39,6 +40,31 @@ export function BoardView({
   // Ocupacion segun lo que se ve ahora, no segun el estado final del motor.
   const occupied = new Set(scene.pieces.map((p) => p.sq));
   const interactive = onClickSquare !== undefined || onRightClickSquare !== undefined;
+
+  // El dedo no espera al clic derecho del navegador: tarda mas, y en algunos telefonos no llega nunca.
+  const hold = useRef({ timer: 0, fired: false, touch: false });
+  useEffect(() => {
+    const lift = (): void => window.clearTimeout(hold.current.timer);
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
+    return () => {
+      lift();
+      window.removeEventListener('pointerup', lift);
+      window.removeEventListener('pointercancel', lift);
+    };
+  }, []);
+
+  const onPointerDown = (e: PointerEvent, sq: Square): void => {
+    window.clearTimeout(hold.current.timer);
+    const touch = e.pointerType === 'touch';
+    hold.current = { timer: 0, fired: false, touch };
+    // En una destapada no hay nada que marcar, y tocar despacio una pieza sigue siendo elegirla.
+    if (!touch || scene.revealed[sq] || onRightClickSquare === undefined) return;
+    hold.current.timer = window.setTimeout(() => {
+      hold.current.fired = true;
+      onRightClickSquare(sq);
+    }, HOLD_MS);
+  };
 
   const label = (sq: Square): { file?: string; rank?: string } => {
     const cell = toCell(sq, c);
@@ -75,10 +101,15 @@ export function BoardView({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              onClick={() => onClickSquare?.(sq)}
+              onPointerDown={(e) => onPointerDown(e, sq)}
+              onClick={() => {
+                // El dedo que acaba de poner una bandera no juega al levantarse.
+                if (hold.current.fired) hold.current.fired = false;
+                else onClickSquare?.(sq);
+              }}
               onContextMenu={(e) => {
                 e.preventDefault();
-                onRightClickSquare?.(sq);
+                if (!hold.current.touch) onRightClickSquare?.(sq);
               }}
             >
               {/* Con pieza encima el numero se encoge a una esquina en vez de esconderse:
@@ -91,9 +122,9 @@ export function BoardView({
                   {n}
                 </span>
               )}
-              {scene.craters[sq] && <Icon className="mine" src={MINE_SRC} label={t('board.mine')} />}
+              {scene.craters[sq] && <img className="mine" src={MINE_SRC} alt={t('board.mine')} />}
               {!revealed && <div className="fog" />}
-              {!revealed && scene.flags[sq] && <Icon className="flag" src={FLAG_SRC} label={t('board.flag')} />}
+              {!revealed && scene.flags[sq] && <img className="flag" src={FLAG_SRC} alt={t('board.flag')} />}
               {targets.has(sq) && <div className={hasPiece ? 'target-ring' : 'target-dot'} />}
               {file && <span className="coord file">{file}</span>}
               {rank && <span className="coord rank">{rank}</span>}

@@ -178,8 +178,11 @@ Ahora el tablero lleva una tira por jugador: el rival arriba, vos abajo.
   negra. Sin esto la tira decia "Vos" en negro debajo de un tablero con las blancas abajo, que
   es la unica de las tres elecciones del menu que no se veia en ninguna parte. "Al azar" se
   dibuja con las blancas abajo: todavia no hay un lado que ensenar.
+- **AC-709** Quien juega con las negras ve derecho todo lo que hay en el tablero: piezas, numeros,
+  banderas y minas.
 
-AC-701 y AC-702 son puros y estan cubiertos en `packages/client/tests/players.test.ts`.
+AC-701 y AC-702 son puros y estan cubiertos en `packages/client/tests/players.test.ts`. AC-709, en
+`packages/client/tests/boardFlip.test.ts`.
 AC-703 y de AC-705 a AC-708 se comprueban a mano; AC-704 es estructural y se lee del
 codigo.
 
@@ -243,14 +246,20 @@ que quepa. Por debajo de 900px manda esta seccion sobre AC-502.
   y en la partida. Debajo van la accion primaria y la ayuda, que ocupa dos lineas como mucho.
 - **AC-1107** Lo que se despliega (el cajon, el selector de juego y las opciones de partida) lo hace
   con la misma animacion, y sin ella si el sistema pide menos movimiento.
+- **AC-1108** El tema y el idioma van arriba del cajon, y no en la cabecera. En la sala de espera y en la
+  carrera, que no tienen cajon, siguen en la cabecera. Escape cierra primero el desplegable del tema y
+  despues el cajon.
 
 ## FR-11 · El riel mide lo que el tablero
 
-- **AC-1201** En escritorio el riel es una sola pieza que empieza y termina a la altura del tablero,
-  y crece si su contenido lo necesita.
+- **AC-1201** En escritorio el riel es una sola pieza con el mismo alto y en el mismo sitio en todos los
+  juegos, tamanos y pantallas: lo que mide el tablero de ajedrez, y 536px como poco. Lo que no quepa, como
+  las opciones abiertas, se desplaza dentro de el.
 - **AC-1202** Las preferencias siguen a las acciones, no se pegan al fondo.
 - **AC-1203** Los relojes son de siete segmentos, como los del buscaminas, y las tiras tienen alto
   fijo: encender o apagar el reloj, o que este en pausa, no mueve el tablero.
+- **AC-1204** En escritorio el tablero, con su ayuda debajo, y el riel quedan en medio del alto que deja
+  la cabecera.
 
 AC-1203 esta cubierto en parte en `packages/client/tests/sweeper.test.ts`; el resto es maquetado y
 se comprueba a mano.
@@ -260,7 +269,8 @@ se comprueba a mano.
 La interfaz era oscura y el buscaminas gris claro, siempre. Ahora hay un tema oscuro y uno claro, y
 sitio para mas: un tema es un bloque de variables en `themes.css` y una entrada en `COLOR_THEMES`.
 
-- **AC-1301** El tema se elige en un desplegable de la cabecera, el mismo control que el del juego.
+- **AC-1301** El tema se elige en un desplegable de la cabecera, el mismo control que el del juego. En un
+  telefono esta en el cajon (AC-1108).
   Cada tema tiene nombre e icono propios.
 - **AC-1302** El tema elegido se aplica al momento, sin tocar la partida, y se recuerda. Sin nada
   guardado, o si lo guardado ya no existe, es el oscuro.
@@ -271,13 +281,15 @@ sitio para mas: un tema es un bloque de variables en `themes.css` y una entrada 
 - **AC-1305** El tablero de ajedrez y sus piezas no cambian con el tema.
 - **AC-1306** Los numeros dependen de donde se pintan. Los del buscaminas siguen al tema; los del
   Ajedrez Minado van sobre el verde y el crema, y son los clasicos con cualquiera. Las casillas
-  tapadas y las banderas si son las del tema en los dos juegos.
+  tapadas si son las del tema en los dos juegos.
 - **AC-1307** El texto se lee: contraste de 4.5 o mas sobre cada fondo de cada tema.
 - **AC-1308** En el Ajedrez Minado cada casilla tapada lleva un toque del color de la que tapa, crema
   o verde, tambien en el bisel: el damero se sigue leyendo bajo la niebla. Cuanto, lo dice cada tema.
+- **AC-1309** Las minas, negras, y las banderas, rojas, son las mismas en todos los temas y en los dos
+  juegos.
 
-De AC-1301 a AC-1307 estan cubiertos en `packages/client/tests/colorTheme.test.ts`. AC-1308 y como
-quedan los colores se comprueban a mano. AC-1307 no cuenta los numeros del buscaminas oscuro, que son
+De AC-1301 a AC-1307, y AC-1309, estan cubiertos en `packages/client/tests/colorTheme.test.ts`. AC-1308
+y como quedan los colores se comprueban a mano. AC-1307 no cuenta los numeros del buscaminas oscuro, que son
 a proposito mas apagados.
 
 ## Lo que no cambia

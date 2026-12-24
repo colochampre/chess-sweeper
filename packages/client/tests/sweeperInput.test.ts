@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import type { SweeperOp } from '@cm/engine';
 import {
-  DOUBLE_MS,
   HOLD_MS,
   IDLE,
   litCells,
+  isPressKey,
   mouse,
   moveCursor,
   pressKey,
@@ -27,8 +27,8 @@ const run = (inputs: MouseInput[], from: Pointer = IDLE) => {
   }
   return { state, ops };
 };
-const down = (button: 'left' | 'right', cell: number, at = 0): MouseInput => ({ type: 'down', button, cell, at });
-const up = (button: 'left' | 'right', at = 0): MouseInput => ({ type: 'up', button, at });
+const down = (button: 'left' | 'right', cell: number): MouseInput => ({ type: 'down', button, cell });
+const up = (button: 'left' | 'right'): MouseInput => ({ type: 'up', button });
 const move = (cell: number | null): MouseInput => ({ type: 'move', cell });
 
 describe('006 FR-7 controles', () => {
@@ -51,14 +51,12 @@ describe('006 FR-7 controles', () => {
     expect(run([down('right', 4), up('right')]).ops).toEqual([]);
   });
 
-  it('AC-703: un clic en un numero no destapa nada; dos seguidos en el mismo, si', () => {
-    const click = (cell: number, at: number) => [down('left', cell, at), up('left', at + 50)];
-    expect(run(click(4, 0)).ops).toEqual([]);
-    expect(run([...click(4, 0), ...click(4, 200)]).ops).toEqual([['chord', 4]]);
-    expect(run([...click(4, 0), ...click(4, DOUBLE_MS + 60)]).ops).toEqual([]);
-    expect(run([...click(4, 0), ...click(3, 200)]).ops).toEqual([]);
-    // El tercero no es otro doble clic.
-    expect(run([...click(4, 0), ...click(4, 200), ...click(4, 400)]).ops).toEqual([['chord', 4]]);
+  it('AC-703: un clic en un numero destapa alrededor, al soltar y donde se suelte', () => {
+    expect(run([down('left', 4)]).ops).toEqual([]);
+    expect(run([down('left', 4), up('left')]).ops).toEqual([['chord', 4]]);
+    expect(run([down('left', 4), move(3), up('left')]).ops).toEqual([['chord', 3]]);
+    expect(run([down('left', 4), move(8), up('left')]).ops).toEqual([['open', 8]]);
+    expect(run([down('left', 4), move(null), up('left')]).ops).toEqual([]);
   });
 
   it('AC-703: los dos botones a la vez destapan alrededor al soltar el primero, una vez', () => {
@@ -72,7 +70,8 @@ describe('006 FR-7 controles', () => {
 
   it('AC-704: se iluminan las tapadas de alrededor, sin las que llevan bandera', () => {
     expect([...litCells(run([down('left', 0)]).state, view)]).toEqual([0]);
-    expect([...litCells(run([down('left', 4)]).state, view)]).toEqual([]);
+    expect([...litCells(run([down('left', 4)]).state, view)].sort()).toEqual([0, 6, 8]);
+    expect([...litCells(run([down('right', 4)]).state, view)]).toEqual([]);
     const both = run([down('left', 4), down('right', 4)]);
     expect([...litCells(both.state, view)].sort()).toEqual([0, 6, 8]);
     expect([...litCells(run([move(0)], both.state).state, view)]).toEqual([0]);
@@ -89,6 +88,15 @@ describe('006 FR-7 controles', () => {
     expect(moveCursor(4, 'a', view)).toBeNull();
   });
 
+  it('AC-705: con el tablero de pie las flechas siguen a lo que se ve', () => {
+    // De pie, la casilla de la derecha es la de la fila siguiente.
+    const turned = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].map((k) => moveCursor(4, k, view, true));
+    expect(turned).toEqual([7, 5, 1, 3]);
+    const wide = { files: 3, ranks: 2, cells: '######' };
+    expect(moveCursor(2, 'ArrowDown', wide, true)).toBe(2);
+    expect(moveCursor(2, 'ArrowRight', wide, true)).toBe(5);
+  });
+
   it('AC-705: Enter destapa y Shift+Enter marca', () => {
     expect(pressKey(0, false, view)).toMatchObject({ op: 'open', cell: 0 });
     expect(pressKey(0, true, view)).toMatchObject({ op: 'flag', cell: 0 });
@@ -96,6 +104,11 @@ describe('006 FR-7 controles', () => {
     // Ni una bandera ni un numero responden a Enter solo.
     expect(pressKey(2, false, view).op).toBeNull();
     expect(pressKey(4, false, view)).toEqual({ state: IDLE, op: null, cell: 4 });
+  });
+
+  it('AC-705: la barra espaciadora hace lo mismo que Enter, y ninguna otra tecla', () => {
+    expect(['Enter', ' '].every(isPressKey)).toBe(true);
+    expect(['Shift', 'Tab', 'Escape', 'ArrowUp', 'b', ''].some(isPressKey)).toBe(false);
   });
 
   it('AC-706: Shift+Enter en un numero ilumina alrededor, y al soltar lo destapa', () => {

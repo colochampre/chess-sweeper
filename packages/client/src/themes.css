@@ -64,8 +64,6 @@
   --frame: #333333;
   --exploded: #a3201a;
   --target-on-fog: rgba(255, 255, 255, 0.3);
-  --icon-ink: #b8b8b8;
-  --icon-flag: #f03a2e;
 
   --num-1: #3d4aba;
   --num-2: #186610;
@@ -137,6 +135,4 @@
   --frame: #c6c6c6;
   --exploded: #ff2a1a;
   --target-on-fog: rgba(0, 0, 0, 0.3);
-  --icon-ink: #111111;
-  --icon-flag: #d40000;
 }

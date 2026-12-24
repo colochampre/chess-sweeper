@@ -3,7 +3,7 @@ import { useT } from '../lang.js';
 import { previewScene } from '../boardScene.js';
 import { createSweeper, sweeperSize, sweeperView } from '@cm/engine';
 import { useSweeper } from '../sweeperStore.js';
-import { SweeperBoard } from './SweeperBoard.js';
+import { SweeperStage } from './SweeperBoard.js';
 import { BoardView } from './BoardView.js';
 import { TableView, openingSides } from './Table.js';
 
@@ -20,18 +20,18 @@ export function Lobby() {
 
   return (
     <div className={`app-body${s.game === 'sweeper' ? '' : ' with-table'}`}>
-      <div className="stage">
-        {s.game === 'sweeper' ? (
-          <SweeperBoard view={sweeperView(createSweeper(sweeperSize(level, 'race')))} />
-        ) : (
+      {s.game === 'sweeper' ? (
+        <SweeperStage view={sweeperView(createSweeper(sweeperSize(level, 'solo')))} />
+      ) : (
+        <div className="stage">
           <TableView {...sides}>
             <BoardView scene={previewScene(s.difficulty, s.game)} />
           </TableView>
-        )}
-        <div className="stage-foot">
-          <p className="stage-caption">{s.game === 'mined' && t('lobby.caption')}</p>
+          <div className="stage-foot">
+            <p className="stage-caption">{s.game === 'mined' && t('lobby.caption')}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="rail always">
         {s.error ? (

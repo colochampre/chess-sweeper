@@ -1,18 +1,10 @@
 /**
- * Un icono de `public/assets/icons` que toma los colores del tema. Con `<img>` el archivo se
- * dibuja aislado y no los ve; con `<use>` hereda las variables de donde se pone. Sin variables
- * (el favicon, un `<img>`) cada archivo trae sus colores de siempre.
+ * Un icono de `public/assets/icons` que toma el color del texto. Con `<img>` el archivo se dibuja
+ * aislado y no lo ve; con `<use>` lo hereda de donde se pone.
  */
-export function Icon({ src, label, className }: { src: string; label?: string; className?: string }) {
+export function Icon({ src }: { src: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 45 45"
-      role={label === undefined ? undefined : 'img'}
-      aria-label={label}
-      aria-hidden={label === undefined}
-      focusable="false"
-    >
+    <svg viewBox="0 0 45 45" aria-hidden="true" focusable="false">
       <use href={`${src}#icon`} />
     </svg>
   );

@@ -128,6 +128,13 @@ describe('004 FR-12 los colores de cada tema', () => {
     expect(onBoard['--num-1']).not.toBe(themeTokens('dark')['--num-1']);
   });
 
+  it('AC-1309: la mina y la bandera son las mismas en todos los temas: no miran ninguna variable', () => {
+    for (const icon of ['mine', 'flag']) {
+      expect(read(`../public/assets/icons/${icon}.svg`), icon).not.toContain('var(');
+    }
+    expect(read('../public/assets/icons/mine.svg')).toContain('#111');
+  });
+
   it('AC-1307: el texto se lee sobre cada superficie de cada tema', () => {
     for (const { value } of COLOR_THEMES) {
       const c = themeTokens(value);

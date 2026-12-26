@@ -51,6 +51,9 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
+/** Crear el contexto detiene la pagina unos 40 ms: mejor antes de jugar que con el primer sonido. */
+export const prepareSound = (): void => void audio();
+
 /** Ruido blanco de un segundo, reutilizado por todos los golpes y la explosion. */
 function noise(ac: AudioContext): AudioBuffer {
   if (noiseBuffer === null) {

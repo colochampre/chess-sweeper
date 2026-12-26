@@ -121,6 +121,8 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-603** En la carrera suena lo que destapas vos, no lo que destapa el rival.
 - **AC-604** En el ajedrez minado suena al despejarse la niebla, salvo si la jugada hizo explotar una
   mina. El ajedrez normal no tiene niebla y no suena.
+- **AC-605** El audio se prepara con la primera pulsacion o tecla en la pagina, sea donde sea. Hacerlo
+  con el primer sonido retrasaba mas de 30 ms la primera casilla, a solas y en la carrera.
 
 ## FR-7 · Controles del buscaminas
 

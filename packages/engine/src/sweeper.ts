@@ -53,7 +53,7 @@ export interface SweeperState extends SweeperSize {
   exploded: number | null;
 }
 
-/** Lo que se dibuja, y lo unico que viaja por el cable. */
+/** Lo que se dibuja, y lo unico del tablero que ven los dos jugadores. */
 export interface SweeperView extends SweeperSize {
   /** Minas menos banderas. Puede ser negativo (AC-402). */
   minesLeft: number;
@@ -85,7 +85,7 @@ export function createSweeper(
   };
 }
 
-export const isSweeperOver = (s: SweeperState): boolean =>
+export const isSweeperOver = (s: { status: SweeperStatus }): boolean =>
   s.status === 'won' || s.status === 'lost';
 
 /** La casilla puede venir de la red: tiene que existir antes de usarla como indice. */

@@ -45,7 +45,6 @@ import {
   opponentOf,
   parseIntent,
   playMove,
-  playRace,
   raceViewFor,
   clockMsLeft,
   clockRunningFor,
@@ -58,6 +57,7 @@ import {
   resumeRaceSeat,
   resumeSeat,
   setRaceReady,
+  sweepRace,
   takeRaceSeat,
   takeSeat,
   viewFor,
@@ -296,10 +296,12 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
 
   /** La carrera entera a cada uno, desde su lado. */
   function broadcastRace(room: RaceRoom): void {
-    for (const color of ['w', 'b'] as const) {
-      const target = members.get(room.code)?.get(color);
-      if (target && room.seats[color]) send(target, { t: 'race', race: raceViewFor(room, color) });
-    }
+    for (const color of ['w', 'b'] as const) sendRace(room, color);
+  }
+
+  function sendRace(room: RaceRoom, color: Color): void {
+    const target = members.get(room.code)?.get(color);
+    if (target && room.seats[color]) send(target, { t: 'race', race: raceViewFor(room, color) });
   }
 
   function seatRacer(socket: WebSocket, room: RaceRoom, taken: RaceSeat): void {
@@ -317,8 +319,10 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         return;
       case 'sweep':
         // Una accion que no hace nada no es un error: pulsar una casilla que se acaba de abrir
-        // es lo normal con dos clics seguidos, y el tablero que el jugador ve ya es el bueno.
-        if (playRace(room, color, message.op, message.cell)) broadcastRace(room);
+        // es lo normal con dos clics seguidos. Pero se contesta igual, a quien la mando: su
+        // cliente ya la ha dibujado y tiene que saber en que quedo (AC-522 de 006).
+        if (sweepRace(room, color, message)) broadcastRace(room);
+        else sendRace(room, color);
         return;
       case 'leave':
         leaveRace(room, color);

@@ -99,7 +99,8 @@ Lo que se anadio al salir de la red local, donde no hacia falta:
   token comprobado contra el formato de UUID antes de tocar el almacenamiento.
 - La vista que recibe cada jugador no lleva la semilla ni los numeros de las casillas tapadas,
   y las minas online se sortean con `crypto`. Antes bastaba con mirar los mensajes del
-  WebSocket para reconstruir el campo.
+  WebSocket para reconstruir el campo. La excepcion es la carrera, que adelanta a cada uno los
+  numeros que su tablero ya permite deducir, para que destapar no espere a la red (AC-521 de 006).
 - *Heartbeat* en el servidor de LAN, para detectar conexiones que mueren en silencio.
 
 ## Lo que sigue pendiente

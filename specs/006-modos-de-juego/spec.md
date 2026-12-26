@@ -80,7 +80,8 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
   verlo de reojo.
 - **AC-508** Encima de cada tablero van su contador y su cara. La cara informa: no se puede pulsar.
   No hay cronometro.
-- **AC-509** Las minas viven en el servidor y no salen de el mientras ese tablero siga en juego.
+- **AC-509** Las minas viven en el servidor y no salen de el mientras ese tablero siga en juego. Los
+  numeros de las casillas tapadas tampoco, salvo los de AC-521.
   Se sortean sin semilla, como las de una sala (AC-205 de 003).
 - **AC-510** Irse, o ausentarse mas de `ABSENCE_FORFEIT_MS`, con el tablero en juego da la victoria
   al rival; si el rival ya habia explotado, es empate. Quien ya exploto puede irse sin alterar nada.
@@ -101,6 +102,15 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-519** Al terminar la carrera, si el resultado y la revancha quedaron fuera de la vista, la pagina
   sube hasta ellos igual de suave. Espera un momento antes: deja ver el tablero, y quien seguia tocando
   casillas no pulsa un boton sin querer.
+- **AC-520** Tus jugadas se ven y suenan en el acto, sin esperar la ida y vuelta al servidor: las
+  banderas siempre, y al destapar, si con lo que se ve ya se podia deducir que la casilla era segura.
+  Solo esperan la primera casilla, lo que hay que adivinar y las deducciones mas dificiles.
+- **AC-521** Para eso el servidor adelanta a cada jugador los numeros que su propio tablero ya permite
+  deducir, hasta dos deducciones seguidas. Nunca una mina ni una casilla que habria que adivinar, y al
+  rival no le llegan. Quien los lea en el cable sabe lo mismo que destapando esas casillas sin riesgo.
+- **AC-522** Manda el servidor. Contesta a cada jugada, cambie algo o no, y lo que diga sustituye a lo
+  dibujado. Lo que siga de camino se conserva mientras tanto, y que se gana o se pierde solo lo dice el.
+  Si se cae la conexion se vuelve a lo ultimo que confirmo, y lo que se pulse sin ella se le manda al volver.
 
 ## FR-6 · Sonido al destapar
 

@@ -48,7 +48,6 @@ import {
   opponentOf,
   parseIntent,
   playMove,
-  playRace,
   raceAbsenceMsLeft,
   raceViewFor,
   IP_RATE_LIMIT_KIND,
@@ -65,6 +64,7 @@ import {
   resumeRaceSeat,
   resumeSeat,
   setRaceReady,
+  sweepRace,
   takeRaceSeat,
   takeSeat,
   viewFor,
@@ -443,11 +443,12 @@ export class Room implements DurableObject {
 
   /** La carrera entera a cada uno, desde su lado. */
   private broadcastRace(): void {
-    if (this.race === null) return;
-    for (const color of ['w', 'b'] as const) {
-      if (this.race.seats[color]) {
-        this.send(color, { t: 'race', race: raceViewFor(this.race, color) });
-      }
+    for (const color of ['w', 'b'] as const) this.sendRace(color);
+  }
+
+  private sendRace(color: Color): void {
+    if (this.race?.seats[color]) {
+      this.send(color, { t: 'race', race: raceViewFor(this.race, color) });
     }
   }
 
@@ -694,8 +695,9 @@ export class Room implements DurableObject {
         break;
       case 'sweep':
         // Una accion que no hace nada no es un error: pulsar una casilla que se acaba de abrir
-        // es lo normal con dos clics seguidos, y el tablero que el jugador ve ya es el bueno.
-        if (!playRace(race, color, message.op, message.cell)) return;
+        // es lo normal con dos clics seguidos. Pero se contesta igual, a quien la mando: su
+        // cliente ya la ha dibujado y tiene que saber en que quedo (AC-522 de 006).
+        if (!sweepRace(race, color, message)) return this.sendRace(color);
         break;
       case 'leave':
         leaveRace(race, color);

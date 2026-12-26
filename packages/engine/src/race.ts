@@ -11,6 +11,7 @@
  */
 import { ABSENCE_FORFEIT_MS, isStale, opponentOf, type RoomError } from './room.js';
 import { RESUME_REFUSED_MESSAGE } from './protocol.js';
+import { foresee } from './foresight.js';
 import {
   createSweeper,
   isSweeperOver,
@@ -46,6 +47,8 @@ export interface RaceSeat {
    * viendo, pero en cuanto termina la carrera puede ocuparlo otro.
    */
   left: boolean;
+  /** El numero de su ultima jugada atendida: ver `RaceView.ack`. */
+  ack: number;
   /** VERDAD OCULTA: contiene las minas. */
   board: SweeperState;
 }
@@ -84,8 +87,22 @@ export interface RaceView {
   startsInMs: number | null;
   you: RaceSideView;
   rival: RaceSideView | null;
+  /** Los numeros que TU tablero ya permite deducir, para dibujarlos sin esperar (AC-521). */
+  ahead: string;
+  /**
+   * El numero de tu ultima jugada atendida. Las posteriores siguen de camino: esta vista no las
+   * cuenta todavia, y el cliente las vuelve a dibujar encima (AC-522).
+   */
+  ack: number;
   outcome: 'won' | 'lost' | 'draw' | null;
   reason: RaceEndReason | null;
+}
+
+/** Una jugada tal como viaja. `seq` la numera quien la manda. */
+export interface RaceSweep {
+  op: SweeperOp;
+  cell: number;
+  seq: number;
 }
 
 const SEATS = ['w', 'b'] as const;
@@ -156,6 +173,7 @@ export function takeRaceSeat(room: RaceRoom, now = Date.now()): RaceSeat | RoomE
     absenceSpentMs: 0,
     ready: false,
     left: false,
+    ack: 0,
     board: newBoard(room.level),
   };
   room.seats[color] = seat;
@@ -174,6 +192,7 @@ export function resumeRaceSeat(
   seat.disconnectedAt = null;
   seat.connected = true;
   seat.session = crypto.randomUUID();
+  seat.ack = 0; // quien vuelve pudo recargar la pagina y numerar desde el principio
   room.lastActivity = now;
   return seat;
 }
@@ -223,6 +242,21 @@ export function playRace(
     finish(room, null, 'both-exploded');
   }
   return true;
+}
+
+/**
+ * `playRace` para los transportes: apunta ademas que la jugada se atendio, cambiase algo o no. Hay
+ * que contestar siempre a quien la mando, que ya la ha dibujado (AC-522).
+ */
+export function sweepRace(
+  room: RaceRoom,
+  color: Color,
+  { op, cell, seq }: RaceSweep,
+  now = Date.now(),
+): boolean {
+  const seat = room.seats[color];
+  if (seat && Number.isSafeInteger(seq)) seat.ack = seq;
+  return playRace(room, color, op, cell, now);
 }
 
 /** Ceder con el tablero en juego. Contra un rival que ya exploto nadie gana (AC-510). */
@@ -303,7 +337,8 @@ export function raceViewFor(room: RaceRoom, color: Color, now = Date.now()): Rac
     };
   };
   const you = side(color);
-  if (you === null) throw new Error(`Nadie ocupa el asiento ${color}`);
+  const seat = room.seats[color];
+  if (you === null || seat === undefined) throw new Error(`Nadie ocupa el asiento ${color}`);
 
   return {
     level: room.level,
@@ -311,6 +346,8 @@ export function raceViewFor(room: RaceRoom, color: Color, now = Date.now()): Rac
     startsInMs: phase === 'countdown' ? room.startsAt - now : null,
     you,
     rival: side(opponentOf(color)),
+    ahead: phase === 'playing' ? foresee(seat.board) : '',
+    ack: seat.ack,
     outcome:
       phase !== 'over'
         ? null

@@ -2,7 +2,13 @@
  * Lo que la pantalla de la carrera decide, sin React: en que fase esta y que decir. Los tests del
  * cliente no montan componentes, asi que las decisiones viven aqui.
  */
-import type { RacePhase, RaceSideView, RaceView } from '@cm/engine';
+import {
+  predictSweeper,
+  type RacePhase,
+  type RaceSideView,
+  type RaceSweep,
+  type RaceView,
+} from '@cm/engine';
 import type { Key } from './i18n.js';
 
 export interface RaceInfo {
@@ -10,6 +16,58 @@ export interface RaceInfo {
   /** Instante LOCAL en que termina la cuenta atras, o `null` si no se esta contando. */
   startsAt: number | null;
 }
+
+/**
+ * La carrera tal como la lleva el cliente: `view` es lo que conto el servidor con tus jugadas de
+ * camino ya dibujadas encima, para no esperar la ida y vuelta en cada clic (AC-520 de 006).
+ */
+export interface LiveRace extends RaceInfo {
+  /** Lo ultimo que conto el servidor, sin tocar. */
+  told: RaceView;
+  /** Las jugadas que todavia no ha contestado, por orden. */
+  pending: RaceSweep[];
+}
+
+/** Siempre desde lo que dijo el servidor: asi un dibujo equivocado no sobrevive a su respuesta. */
+function draw(told: RaceView, pending: RaceSweep[]): RaceView {
+  const board = pending.reduce(
+    (seen, { op, cell }) => predictSweeper(seen, told.ahead, op, cell),
+    told.you.board,
+  );
+  return board === told.you.board ? told : { ...told, you: { ...told.you, board } };
+}
+
+/** Llega una vista del servidor. Lo que aun no ha atendido se vuelve a dibujar (AC-522). */
+export function hearRace(before: LiveRace | null, told: RaceView, now: number): LiveRace {
+  const pending =
+    before === null || told.phase === 'over'
+      ? []
+      : before.pending.filter((sweep) => sweep.seq > told.ack);
+  return {
+    told,
+    pending,
+    view: draw(told, pending),
+    startsAt: told.startsInMs === null ? null : now + told.startsInMs,
+  };
+}
+
+/** Una jugada tuya, dibujada en el acto si ya se sabe en que queda. Devuelve la misma `view` si no. */
+export function sweepAhead(race: LiveRace, sweep: RaceSweep): LiveRace {
+  const { board } = race.view.you;
+  const next = predictSweeper(board, race.told.ahead, sweep.op, sweep.cell);
+  return {
+    ...race,
+    pending: [...race.pending, sweep],
+    view: next === board ? race.view : { ...race.view, you: { ...race.view.you, board: next } },
+  };
+}
+
+/**
+ * Se cayo la conexion: lo que iba de camino pudo no llegar, asi que se vuelve a lo ultimo que conto
+ * el servidor. Jugar sobre un dibujo que el no tiene haria lo contrario de lo que se ve: quitar una
+ * bandera que nunca le llego se la pondria (AC-522).
+ */
+export const loseSent = (race: LiveRace): LiveRace => ({ ...race, pending: [], view: race.told });
 
 /**
  * La fase ahora mismo. El servidor no avisa de que la cuenta termino: los dos la deducen de la

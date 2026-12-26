@@ -44,7 +44,15 @@ import {
   type ClockView,
   type SavedSeat,
 } from './online.js';
-import { canSweep, isRaceLive, openedCells, type RaceInfo } from './race.js';
+import {
+  canSweep,
+  hearRace,
+  isRaceLive,
+  loseSent,
+  openedCells,
+  sweepAhead,
+  type LiveRace,
+} from './race.js';
 import {
   playDrawDecline,
   playDrawOffer,
@@ -115,8 +123,8 @@ interface AppState {
   game: GameKind;
   /** Juego al que se cambiara si se confirma la salida de la partida en curso. */
   pendingGame: GameKind | null;
-  /** La carrera de buscaminas en curso, tal como la conto el servidor. */
-  race: RaceInfo | null;
+  /** La carrera de buscaminas en curso: lo que conto el servidor y lo que va de camino. */
+  race: LiveRace | null;
   /** Peon que ha llegado al final y espera a que se elija en que se convierte. */
   promoting: { from: Square; to: Square } | null;
   mode: Mode;
@@ -201,6 +209,8 @@ let tryingSeatFallback = false;
 
 /** El asiento de la carrera en curso. Se guarda mientras valga la pena volver a el. */
 let raceSeat: SavedSeat | null = null;
+/** Numera las jugadas de la carrera, para saber cuales ha contestado ya el servidor. */
+let sweepSeq = 0;
 
 /** Lo que hace falta recordar de unos ajustes para dibujar el lobby mientras se espera. */
 const lobbySettings = (settings: RoomSettings | RaceSettings) =>
@@ -384,19 +394,17 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         break;
       case 'race': {
         const { race } = message;
+        const live = hearRace(s.race, race, Date.now());
         // Una carrera terminada no es una partida a la que volver; la revancha si (AC-1008).
         if (race.phase !== s.race?.view.phase) {
           if (race.phase === 'over') clearSeat();
           else if (raceSeat !== null) saveSeat(raceSeat);
         }
-        soundRace(s.race?.view ?? null, race);
+        soundRace(s.race?.view ?? null, live.view);
         const msLeft = race.rival?.msLeft;
         set({
           screen: 'race',
-          race: {
-            view: race,
-            startsAt: race.startsInMs === null ? null : Date.now() + race.startsInMs,
-          },
+          race: live,
           online: {
             ...s.online,
             // Con rival sentado ya no se busca a nadie.
@@ -494,7 +502,13 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         onOpen: () => set({ online: { ...get().online, connected: true } }),
         onClose: (willRetry, deliberate) => {
           const s = get();
-          set({ online: { ...s.online, connected: false } });
+          set({
+            online: { ...s.online, connected: false },
+            // Solo se pierde lo que iba de camino. Lo que se pulsa sin conexion si llega: espera en
+            // la cola de `OnlineClient`, tambien cuando lo que se cierra es un reintento que no
+            // llego a abrirse (AC-522).
+            race: s.race && s.online.connected ? loseSent(s.race) : s.race,
+          });
           // Si el servidor explico el motivo ya hay un error puesto; si no lo hizo (origen
           // rechazado, parametros invalidos, servidor caido) el cliente se quedaria mirando
           // un "Conectando..." eterno.
@@ -577,7 +591,12 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
 
     sweepRace: (op, cell) => {
       const { race } = get();
-      if (race !== null && canSweep(race, Date.now())) socket?.send({ t: 'sweep', op, cell });
+      if (race === null || !canSweep(race, Date.now())) return;
+      const sweep = { op, cell, seq: ++sweepSeq };
+      socket?.send({ t: 'sweep', ...sweep });
+      const next = sweepAhead(race, sweep);
+      soundRace(race.view, next.view);
+      set({ race: next });
     },
 
     promote: (to) => {

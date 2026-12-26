@@ -15,6 +15,7 @@ import {
   raceViewFor,
   resumeRaceSeat,
   setRaceReady,
+  sweepRace,
   takeRaceSeat,
   type Color,
   type RaceRoom,
@@ -130,6 +131,53 @@ describe('006 FR-5 carrera', () => {
     const wire = JSON.stringify(raceViewFor(room, 'b', GO));
     for (const secret of ['"mines"', 'seed', 'token', 'session']) expect(wire).not.toContain(secret);
     expect(raceViewFor(room, 'b', GO).rival!.board.cells).not.toMatch(/[*X]/);
+  });
+
+  it('AC-521: los numeros adelantados son los del tablero propio, y al rival no le llegan', () => {
+    const room = started();
+    playRace(room, 'w', 'open', 40, GO);
+    const mine = raceViewFor(room, 'w', GO);
+    expect(mine.ahead).toHaveLength(81);
+    // Lo que se ve esta tambien en lo adelantado, que solo anade.
+    [...mine.you.board.cells].forEach((c, i) => c !== '#' && expect(mine.ahead[i]).toBe(c));
+
+    const theirs = raceViewFor(room, 'b', GO);
+    expect(theirs.ahead).toBe('');
+    expect(theirs.rival!.board.cells).toBe(mine.you.board.cells);
+    expect(Object.keys(theirs.rival!)).not.toContain('ahead');
+  });
+
+  it('AC-521: terminada la carrera no se adelanta nada, aunque quede tablero', () => {
+    const room = started();
+    playRace(room, 'w', 'open', 40, GO);
+    clear(room, 'b');
+    expect(raceViewFor(room, 'w', GO)).toMatchObject({ phase: 'over', ahead: '' });
+  });
+
+  it('AC-522: cada vista dice cual fue la ultima jugada atendida, cambiase algo o no', () => {
+    const room = started();
+    const ack = () => raceViewFor(room, 'w', GO).ack;
+    expect(ack()).toBe(0);
+    expect(sweepRace(room, 'w', { op: 'flag', cell: 3, seq: 1 }, GO)).toBe(true);
+    expect(ack()).toBe(1);
+    expect(sweepRace(room, 'w', { op: 'open', cell: 3, seq: 2 }, GO)).toBe(false); // con bandera
+    expect(ack()).toBe(2);
+    expect(raceViewFor(room, 'b', GO).ack).toBe(0);
+  });
+
+  it('AC-522: el numero de jugada viene de la red, asi que uno absurdo no se guarda', () => {
+    const room = started();
+    for (const seq of ['9', null, undefined, NaN, 1.5, {}]) {
+      sweepRace(room, 'w', { op: 'flag', cell: 3, seq: seq as number }, GO);
+      expect(raceViewFor(room, 'w', GO).ack).toBe(0);
+    }
+  });
+
+  it('AC-522: al volver tras una caida la cuenta de jugadas empieza de cero', () => {
+    const room = started();
+    sweepRace(room, 'w', { op: 'flag', cell: 3, seq: 50 }, GO);
+    resumeRaceSeat(room, room.seats.w!.token, GO);
+    expect(raceViewFor(room, 'w', GO).ack).toBe(0);
   });
 
   it('AC-510: irse con el tablero en juego da la victoria al rival', () => {

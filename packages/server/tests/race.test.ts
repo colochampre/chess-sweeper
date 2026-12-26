@@ -74,14 +74,21 @@ describe('006 FR-5 la carrera por el cable', () => {
     expect(counting.startsInMs).toBeGreaterThan(RACE_COUNTDOWN_MS - 500);
 
     // Antes de tiempo: se ignora. Despues: abre el tablero propio y el rival lo ve.
-    host.send({ t: 'sweep', op: 'open', cell: 40 });
+    host.send({ t: 'sweep', op: 'open', cell: 40, seq: 1 });
     await new Promise((r) => setTimeout(r, RACE_COUNTDOWN_MS + 50));
     expect(host.messages.some((m) => m.t === 'race' && m.race.phase === 'playing')).toBe(false);
 
-    host.send({ t: 'sweep', op: 'open', cell: 40 });
+    // AC-522: aunque no hiciera nada, a quien la mando se le contesta. Al rival no le importa.
+    expect((await host.race((r) => r.ack === 1)).you.board.cells).toBe('#'.repeat(81));
+    const heard = guest.messages.length;
+
+    host.send({ t: 'sweep', op: 'open', cell: 40, seq: 2 });
     const seen = await guest.race((r) => r.phase === 'playing');
+    expect(guest.messages).toHaveLength(heard + 1);
     expect(seen.rival?.board.cells).toMatch(/\d/);
     expect(seen.you.board.cells).toBe('#'.repeat(81));
+    expect(seen).toMatchObject({ ack: 0, ahead: '' });
+    expect((await host.race((r) => r.ack === 2)).ahead).toHaveLength(81);
 
     host.send({ t: 'leave' });
     expect(await guest.race((r) => r.phase === 'over')).toMatchObject({

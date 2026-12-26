@@ -16,7 +16,7 @@ import { secureRng } from './rng.js';
  * suya: si fuera solo un numero documentado, un cliente viejo contra un servidor nuevo no se
  * rechazaria, se rompería raro. Se sube cada vez que cambian `ClientMessage` o `ServerMessage`.
  */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 /** Parametro de la query donde viaja la version. */
 export const PROTOCOL_PARAM = 'v';
@@ -128,7 +128,7 @@ export type ClientMessage =
   /** Carrera: listo para empezar, o para la revancha. */
   | { t: 'ready'; ready: boolean }
   /** Carrera: una accion sobre el tablero propio. */
-  | { t: 'sweep'; op: SweeperOp; cell: number };
+  | { t: 'sweep'; op: SweeperOp; cell: number; seq: number };
 
 export type ServerMessage =
   /** Asiento asignado. `token` sirve para reconectar tras una caida. */

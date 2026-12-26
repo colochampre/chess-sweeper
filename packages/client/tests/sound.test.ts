@@ -1,5 +1,5 @@
 /** 006 FR-6: que suena al destapar, sin navegador ni altavoces. */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   applyMove,
   classicConfig,
@@ -27,6 +27,7 @@ import { revealGain } from '../src/sfx.js';
 import { useSweeper } from '../src/sweeperStore.js';
 
 beforeEach(() => Object.values(sfx).forEach((f) => f.mockClear()));
+afterEach(() => vi.unstubAllGlobals());
 
 describe('006 FR-6 sonido al destapar', () => {
   it('AC-601: cuantas mas casillas, mas fuerte, y con tope', () => {
@@ -109,5 +110,35 @@ describe('006 FR-6 sonido al destapar', () => {
     for (const move of legalMoves(game)) {
       expect(applyMove(game, move).events.some((e) => e.type === 'reveal')).toBe(false);
     }
+  });
+
+  describe('AC-605: el audio se prepara con la primera pulsacion', () => {
+    const create = vi.fn(() => ({ createGain: () => ({ connect: () => {}, gain: {} }), state: 'running' }));
+    const loadPage = async () => {
+      create.mockClear();
+      vi.stubGlobal('window', { AudioContext: function () { return create(); } });
+      vi.resetModules();
+      const { prepareSound, setSoundEnabled } =
+        await vi.importActual<typeof import('../src/sfx.js')>('../src/sfx.js');
+      const page = new EventTarget();
+      prepareSound(page);
+      return { press: (type: string) => page.dispatchEvent(new Event(type)), setSoundEnabled };
+    };
+
+    it.each(['pointerdown', 'keydown'])('con %s, y una sola vez', async (type) => {
+      const { press } = await loadPage();
+      expect(create).not.toHaveBeenCalled();
+      press(type);
+      expect(create).toHaveBeenCalledTimes(1);
+      ['pointerdown', 'keydown'].forEach(press);
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('con el sonido apagado no se prepara', async () => {
+      const { press, setSoundEnabled } = await loadPage();
+      setSoundEnabled(false);
+      press('pointerdown');
+      expect(create).not.toHaveBeenCalled();
+    });
   });
 });

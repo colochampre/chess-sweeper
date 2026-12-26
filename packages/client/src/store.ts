@@ -59,7 +59,6 @@ import {
   playExplosion,
   playOutcome,
   playReveal,
-  prepareSound,
   setSoundEnabled,
   soundEnabled,
 } from './sfx.js';
@@ -588,10 +587,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
     },
 
 
-    readyForRace: (ready) => {
-      socket?.send({ t: 'ready', ready });
-      prepareSound(); // la primera casilla no puede esperarlo (AC-605 de 006)
-    },
+    readyForRace: (ready) => socket?.send({ t: 'ready', ready }),
 
     sweepRace: (op, cell) => {
       const { race } = get();

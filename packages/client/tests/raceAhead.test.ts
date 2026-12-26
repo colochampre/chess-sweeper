@@ -234,29 +234,6 @@ describe('006 FR-5 la carrera en el store', () => {
     expect(sfx.playReveal).toHaveBeenCalledTimes(1);
   });
 
-  it('AC-605: el audio se prepara al pulsar Listo, una sola vez y solo si hay sonido', () => {
-    const node = { connect: () => {}, gain: { value: 0 } };
-    const create = vi.fn(() => ({ createGain: () => node, state: 'running' }));
-    vi.stubGlobal('AudioContext', function () {
-      return create();
-    });
-    const { readyForRace, setSoundOn } = useGame.getState();
-    setSoundOn(false);
-    readyForRace(true);
-    expect(create).not.toHaveBeenCalled();
-
-    vi.stubGlobal('AudioContext', undefined); // encender el sonido ya lo prepara: aqui no toca
-    setSoundOn(true);
-    vi.stubGlobal('AudioContext', function () {
-      return create();
-    });
-    readyForRace(true);
-    expect(socket().sent.at(-1)).toEqual({ t: 'ready', ready: true });
-    expect(create).toHaveBeenCalledTimes(1);
-    readyForRace(false);
-    expect(create).toHaveBeenCalledTimes(1);
-  });
-
   it('AC-522: cada jugada lleva un numero mayor que la anterior', () => {
     for (const cell of [1, 2, 3]) useGame.getState().sweepRace('flag', cell);
     const seqs = socket().sent.flatMap((m) => (m.t === 'sweep' ? [m.seq] : []));

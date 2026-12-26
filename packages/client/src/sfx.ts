@@ -51,8 +51,15 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-/** Crear el contexto detiene la pagina unos 40 ms: mejor antes de jugar que con el primer sonido. */
-export const prepareSound = (): void => void audio();
+/**
+ * Crear el contexto detiene la pagina mas de 30 ms, y con el primer sonido retrasaria la primera
+ * casilla. Al pulsar no se nota: se destapa al soltar.
+ */
+export function prepareSound(page: EventTarget): void {
+  for (const type of ['pointerdown', 'keydown']) {
+    page.addEventListener(type, () => void audio(), { once: true, capture: true });
+  }
+}
 
 /** Ruido blanco de un segundo, reutilizado por todos los golpes y la explosion. */
 function noise(ac: AudioContext): AudioBuffer {

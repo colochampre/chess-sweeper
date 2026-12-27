@@ -287,8 +287,10 @@ sitio para mas: un tema es un bloque de variables en `themes.css` y una entrada 
   o verde, tambien en el bisel: el damero se sigue leyendo bajo la niebla. Cuanto, lo dice cada tema.
 - **AC-1309** Las minas, negras, y las banderas, rojas, son las mismas en todos los temas y en los dos
   juegos.
+- **AC-1310** En un cartel, los botones que no son el principal tienen un color propio, distinto del
+  fondo del cartel en todos los temas: el final del ajedrez, el del buscaminas y el aviso al salir.
 
-De AC-1301 a AC-1307, y AC-1309, estan cubiertos en `packages/client/tests/colorTheme.test.ts`. AC-1308
+De AC-1301 a AC-1307, AC-1309 y AC-1310, estan cubiertos en `packages/client/tests/colorTheme.test.ts`. AC-1308
 y como quedan los colores se comprueban a mano. AC-1307 no cuenta los numeros del buscaminas oscuro, que son
 a proposito mas apagados.
 

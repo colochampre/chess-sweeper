@@ -24,6 +24,9 @@
   --bg-hover: #3b3835;
   --control: #3a3733;
   --control-hover: #464239;
+  /* Los botones de un cartel, que va sobre `--bg-soft` (AC-1310). */
+  --raised: #524e48;
+  --raised-hover: #615c55;
   --inset: #1b1a18;
   --field: #1b1a18;
   --selected: #37402c;
@@ -100,6 +103,8 @@
   --bg-hover: #ffffff;
   --control: #ffffff;
   --control-hover: #eeeadd;
+  --raised: #d3cdbb;
+  --raised-hover: #c8c1ad;
   --inset: #e4e0d2;
   --field: #ffffff;
   --selected: #dfe9cd;

@@ -1000,6 +1000,14 @@ button.danger:hover:not(:disabled) {
   flex-wrap: wrap;
   justify-content: center;
 }
+/* El color normal de un boton es el del propio cartel: ahi casi no se veia (AC-1310 de 004). */
+.game-over .row > button:not(.primary) {
+  background: var(--raised);
+  border-color: var(--line-hi);
+}
+.game-over .row > button:not(.primary):hover {
+  background: var(--raised-hover);
+}
 
 /* ---------- Online ---------- */
 

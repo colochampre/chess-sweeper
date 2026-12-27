@@ -146,11 +146,14 @@ export function sideNote(side: RaceSideView, phase: RacePhase): Key | null {
 export const openedCells = (before: string, now: string): number =>
   Math.max(0, openedSafe({ cells: now }) - openedSafe({ cells: before }));
 
-/** Lo que dice el cartel en la carrera (AC-523 de 006): lo del individual, y dos casos mas. */
+/** Lo que dice el cartel en la carrera (AC-523 de 006): lo del individual, y tres casos mas. */
 export type RaceOutcome =
   | SweeperOutcome
-  /** Ganar sin limpiar el tablero, o empatar: no hay tiempo, y no se guarda nada. */
-  | { outcome: 'ahead' | 'draw'; pct: number; best: SweeperRecord[] };
+  /**
+   * Sin limpiar el tablero no hay tiempo, y no se guarda nada. `ahead` gano sin explotar, porque el
+   * rival se fue; `further` exploto, pero habia destapado mas.
+   */
+  | { outcome: 'ahead' | 'further' | 'draw'; pct: number; best: SweeperRecord[] };
 
 /**
  * La carrera acaba de terminar delante de ti. Una vista que ya llega terminada, como al recargar la
@@ -165,18 +168,23 @@ export function raceResult(told: RaceView, at: number): RaceOutcome {
     return { outcome: 'won', ...recordTime(told.level, told.clearedMs, at) };
   }
   const { mineCount } = sweeperSize(told.level, 'race');
+  const { cells, status } = told.you.board;
+  const won = status === 'lost' ? 'further' : 'ahead';
   return {
-    outcome: told.outcome === 'won' ? 'ahead' : told.outcome === 'draw' ? 'draw' : 'lost',
-    pct: safePercent({ cells: told.you.board.cells, mineCount }),
+    outcome: told.outcome === 'won' ? won : told.outcome === 'draw' ? 'draw' : 'lost',
+    pct: safePercent({ cells, mineCount }),
     best: loadRecords()[told.level] ?? [],
   };
 }
 
-/** La revancha desde el cartel, o `null` si ya no puede haberla (AC-524 de 006). */
+/**
+ * La revancha desde el cartel, o `null` si ya no puede haberla (AC-524 de 006). Dice lo mismo que la
+ * barra con menos palabras, para caber en una fila con el otro boton.
+ */
 export function rematchButton(view: RaceView): { label: Key; waiting: boolean } | null {
-  const label = readyLabel(view, 'over');
-  if (label === null) return null;
-  return view.you.ready ? { label: 'over.rematchWaiting', waiting: true } : { label, waiting: false };
+  if (readyLabel(view, 'over') === null) return null;
+  if (view.you.ready) return { label: 'sweeper.rematchWaiting', waiting: true };
+  return { label: view.rival?.ready ? 'sweeper.rematchAccept' : 'over.rematch', waiting: false };
 }
 
 /**

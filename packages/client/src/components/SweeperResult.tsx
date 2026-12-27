@@ -23,6 +23,7 @@ const LEVELS: readonly PickerOption<SweeperLevel>[] = SWEEPER_LEVELS.map((value)
 const LOOKS = {
   won: { mood: 'laugh', title: 'sweeper.wellDone', tone: 'won' },
   ahead: { mood: 'laugh', title: 'sweeper.wellDone', tone: 'won' },
+  further: { mood: 'laugh', title: 'sweeper.furtherTitle', tone: 'won' },
   lost: { mood: 'hurt', title: 'sweeper.lostTitle', tone: 'lost' },
   draw: { mood: 'smile', title: 'sweeper.drawTitle', tone: 'draw' },
 } as const;

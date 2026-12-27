@@ -142,10 +142,12 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
   si la ve terminar al recuperar la conexion, pero no al recargar la pagina despues. Ganando limpio
   lleva su tiempo, medido por el servidor desde el fin de la cuenta atras, y lo guarda una vez. Ganando
   de otra manera, perdiendo o empatando lleva cuanto destapo, segun lo ultimo que dijo el servidor, y
-  no guarda nada; el empate tiene su titulo. Se quita al cerrarlo, con la carrera siguiente, al llegar
-  un rival nuevo y al salir. En un telefono, quien miraba el tablero del rival vuelve al suyo.
+  no guarda nada. El empate tiene su titulo, y tambien ganar habiendo explotado: dice que llegaste mas
+  lejos, no que lo hiciste bien. Se quita al cerrarlo, con la carrera siguiente, al llegar un rival
+  nuevo y al salir. En un telefono, quien miraba el tablero del rival vuelve al suyo.
 - **AC-524** El cartel de la carrera permite ver el tablero y pedir la revancha, sin niveles. Pedida,
-  el cartel sigue y el boton espera al rival; si la pidio el, lo dice. Si el rival se fue no hay boton.
+  el cartel sigue y el boton espera al rival; si la pidio el, es para aceptarla. Si el rival se fue no
+  hay boton. Aqui y en el individual, los botones van en una fila y ocupan el ancho del cartel.
 
 AC-501 a AC-515 estan en `packages/engine/tests/race.test.ts`, salvo lo que es de pantalla. AC-520 a
 AC-522, en `packages/client/tests/raceAhead.test.ts`. AC-523, AC-524, las frases de la barra y el aviso

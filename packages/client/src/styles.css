@@ -1262,19 +1262,27 @@ button.danger:hover:not(:disabled) {
 .sweeper-result.lost h2 {
   color: var(--danger);
 }
-/* Los tres botones en una fila: con dos, el cartel no cabe de alto en un telefono tumbado. */
+/*
+ * Los botones en una fila y de lado a lado: con dos filas, el cartel no cabe de alto en un telefono
+ * tumbado.
+ */
 .sweeper-result .row {
   gap: 0.4rem;
+}
+.sweeper-result .row > * {
+  flex: 1 1 0;
 }
 .sweeper-result .row > button,
 .split > button {
   padding-inline: 0.65rem;
+  white-space: nowrap;
 }
 /* Partida nueva y la flecha de los niveles: dos botones que se ven como uno. */
 .split {
   display: flex;
 }
 .split > button {
+  flex: 1;
   border-radius: 6px 0 0 6px;
 }
 .level-switch {

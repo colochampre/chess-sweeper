@@ -220,7 +220,16 @@ describe('006 AC-523 que dice y que guarda cada resultado', () => {
         explodeWith(room, 'w', 48);
         explodeWith(room, 'b', 20);
       },
-      { outcome: 'ahead', pct: (100 * 48) / 71 },
+      { outcome: 'further', pct: (100 * 48) / 71 },
+    ],
+    [
+      'ganar explotado porque se va un rival que llevaba menos',
+      (room) => {
+        explodeWith(room, 'w', 48);
+        uncover(room, 'b', 20);
+        leaveRace(room, 'b', GO);
+      },
+      { outcome: 'further', pct: (100 * 48) / 71 },
     ],
     ['ganar porque el rival se va', (room) => leaveRace(room, 'b', GO), { outcome: 'ahead', pct: 0 }],
     [
@@ -272,6 +281,8 @@ describe('006 AC-523/AC-524 el cartel de la carrera', () => {
 
   it.each([
     ['ahead', 'Bien hecho!', 'Well done!', 'won'],
+    // Exploto: gana, pero felicitarlo como a quien limpio su tablero suena raro.
+    ['further', 'Llegaste mas lejos!', 'You got further!', 'won'],
     ['lost', 'Perdiste esta vez', 'You lost this one', 'lost'],
     ['draw', 'Empate', 'It&#x27;s a draw', 'draw'],
   ] as const)('AC-523: %s dice su titulo y el porcentaje, sin resaltar nada', (outcome, es, en, tone) => {
@@ -286,13 +297,14 @@ describe('006 AC-523/AC-524 el cartel de la carrera', () => {
   const buttons = (html: string) => [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)];
   const labels = (keys: Key[]) => keys.map((key) => translate(lang, key));
 
-  it.each<[string, Parameters<typeof view>[0], Key, boolean]>([
-    ['sin pedirla', {}, 'over.rematch', false],
-    ['pedida por el rival', { rival: { ready: true } }, 'over.rematchTheirs', false],
-    ['pedida por vos', { ready: true }, 'over.rematchWaiting', true],
+  // Mas cortas que las de la barra: van en una fila con la de ver el tablero.
+  it.each<[string, Parameters<typeof view>[0], string, boolean]>([
+    ['sin pedirla', {}, say('Revancha', 'Rematch'), false],
+    ['pedida por el rival', { rival: { ready: true } }, say('Aceptar revancha', 'Accept rematch'), false],
+    ['pedida por vos', { ready: true }, say('Esperando…', 'Waiting…'), true],
   ])('AC-524: con la revancha %s', (_when, patch, label, disabled) => {
     const found = buttons(draw({ outcome: 'lost', pct, best }, view(patch)));
-    expect(found.map((m) => m[2])).toEqual(labels(['sweeper.viewBoard', label]));
+    expect(found.map((m) => m[2])).toEqual([...labels(['sweeper.viewBoard']), label]);
     expect(found[1][1].includes('disabled')).toBe(disabled);
   });
 

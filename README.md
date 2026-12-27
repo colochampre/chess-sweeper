@@ -13,7 +13,7 @@ cuenta. Funciona en el ordenador y en el teléfono, en español y en inglés.
 - **Ajedrez Minado:** la mezcla de los dos.
 - **Ajedrez:** el de siempre, sin minas.
 - **Buscaminas:** a solas contra el cronómetro, o en una carrera online en la que gana el primero que
-  limpia su tablero.
+  limpia su tablero; si explotan los dos, el que más haya destapado.
 
 Se cambia de uno a otro con el icono que está junto al título. A los dos ajedreces se juega online,
 contra la máquina o de a dos en el mismo dispositivo. Para jugar online con un amigo basta con

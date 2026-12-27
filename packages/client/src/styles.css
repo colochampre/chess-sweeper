@@ -234,7 +234,8 @@ button.danger:hover:not(:disabled) {
   outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
 }
-.app-body h2 {
+.app-body h2,
+.sweeper-result h2 {
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.09em;
@@ -1224,6 +1225,22 @@ button.danger:hover:not(:disabled) {
     animation: result-wait 0.7s;
   }
 }
+/*
+ * En la carrera el cartel no ocupa sitio: si es mas alto que el tablero cuelga por debajo, sin
+ * agrandar la fila, que centrada moveria los tableros. Y mide lo que el tablero, no la columna, para
+ * que el fondo oscuro no tape lo de al lado.
+ */
+.sweeper-play.racing {
+  position: relative;
+  width: max-content;
+  margin: 0 auto;
+}
+.sweeper-play.racing > .game-over {
+  position: absolute;
+  inset: 0 0 auto;
+  width: auto;
+  min-height: 100%;
+}
 .game-over .card.sweeper-result {
   flex: none;
   width: 296px;
@@ -1551,6 +1568,11 @@ button.face:active:not(:disabled),
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
+}
+/* El cartel puede asomar sobre el lado del rival: el tuyo va por delante. */
+.race-side.you {
+  position: relative;
+  z-index: 1;
 }
 .race-side .sweeper {
   --sweeper-chrome: 290px;

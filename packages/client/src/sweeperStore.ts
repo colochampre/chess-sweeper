@@ -4,25 +4,23 @@ import {
   isSweeperOver,
   playSweeper,
   sweeperSize,
+  sweeperView,
   type SweeperLevel,
   type SweeperOp,
   type SweeperState,
 } from '@cm/engine';
 import { playExplosion, playOutcome, playReveal } from './sfx.js';
 import {
-  addTime,
   loadRecords,
+  recordTime,
   safePercent,
-  saveRecords,
-  toHundredths,
-  type AddedTime,
+  type RecordedTime,
   type SweeperRecord,
 } from './sweeperRecords.js';
 
 /** La partida ganada y como quedo en la tabla. */
-export interface SweeperWin extends AddedTime {
+export interface SweeperWin extends RecordedTime {
   outcome: 'won';
-  ms: number;
 }
 
 /** La partida perdida: hasta donde se llego, y la tabla como estaba. */
@@ -81,7 +79,7 @@ export const useSweeper = create<SweeperGame>((set, get) => ({
       endedAt: isSweeperOver(board) ? now : null,
       result:
         board.status === 'won'
-          ? recordWin(before.level, now - (startedAt ?? now), now)
+          ? { outcome: 'won', ...recordTime(before.level, now - (startedAt ?? now), now) }
           : board.status === 'lost'
             ? readLoss(before.level, board)
             : null,
@@ -92,20 +90,11 @@ export const useSweeper = create<SweeperGame>((set, get) => ({
   },
 }));
 
-/** Lee en el momento de ganar: otra pestana pudo guardar tiempos mientras tanto. */
-function recordWin(level: SweeperLevel, elapsed: number, at: number): SweeperWin {
-  const ms = toHundredths(elapsed);
-  const records = loadRecords();
-  const added = addTime(records[level] ?? [], { ms, at });
-  if (added.place !== null) saveRecords({ ...records, [level]: added.best });
-  return { outcome: 'won', ms, ...added };
-}
-
 /** Perder no escribe nada. */
 function readLoss(level: SweeperLevel, board: SweeperState): SweeperLoss {
   return {
     outcome: 'lost',
-    pct: safePercent(board.revealed, board.mines),
+    pct: safePercent(sweeperView(board)),
     best: loadRecords()[level] ?? [],
   };
 }

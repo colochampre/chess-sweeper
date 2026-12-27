@@ -6,7 +6,7 @@ import { formatScore } from '../sweeperRecords.js';
 import { useT } from '../lang.js';
 import { loadSeat } from '../online.js';
 import { SweeperStage } from './SweeperBoard.js';
-import { SweeperResult } from './SweeperResult.js';
+import { NewGameButton, SweeperResult } from './SweeperResult.js';
 import { JoinRow, ResumePanel } from './MenuParts.js';
 import { BoardSize } from './BoardSize.js';
 import { Rail } from './Rail.js';
@@ -52,10 +52,8 @@ export function SweeperMenu() {
           result && (
             <SweeperResult
               result={result}
-              level={level}
               onClose={closeResult}
-              onNewGame={restart}
-              onPickLevel={setLevel}
+              action={<NewGameButton level={level} onNewGame={restart} onPickLevel={setLevel} />}
             />
           )
         }

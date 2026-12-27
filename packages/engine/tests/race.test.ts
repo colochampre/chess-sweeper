@@ -52,6 +52,26 @@ const explode = (room: RaceRoom, color: Color, now = GO): void => {
   playRace(room, color, 'open', 40, now);
   playRace(room, color, 'open', boardOf(room, color).mines!.indexOf(true), now);
 };
+/** Deja destapadas justo `count` casillas sin mina: los campos se sortean, y no salen iguales solos. */
+const uncover = (room: RaceRoom, color: Color, count: number): void => {
+  playRace(room, color, 'open', 40, GO);
+  const seat = room.seats[color]!;
+  let left = count;
+  seat.board = {
+    ...seat.board,
+    status: 'playing',
+    revealed: seat.board.mines!.map((mine) => !mine && left-- > 0),
+  };
+};
+const explodeWith = (room: RaceRoom, color: Color, count: number): void => {
+  uncover(room, color, count);
+  playRace(room, color, 'open', boardOf(room, color).mines!.indexOf(true), GO);
+};
+const outcomes = (room: RaceRoom) => ({
+  w: raceViewFor(room, 'w', GO).outcome,
+  b: raceViewFor(room, 'b', GO).outcome,
+  reason: raceViewFor(room, 'w', GO).reason,
+});
 
 describe('006 FR-5 carrera', () => {
   it('AC-501: hace falta que los dos esten listos, y entonces cuenta 3 segundos', () => {
@@ -103,11 +123,86 @@ describe('006 FR-5 carrera', () => {
     expect(raceViewFor(room, 'b', GO).outcome).toBe('won');
   });
 
-  it('AC-504: si explotan los dos, empate', () => {
+  it.each([
+    ['primero el que destapo mas', 'w', 'b'],
+    ['primero el que destapo menos', 'b', 'w'],
+  ] as const)('AC-504: si explotan los dos gana el que mas destapo, explote %s', (_when, first, second) => {
     const room = started();
-    explode(room, 'w');
-    explode(room, 'b');
-    expect(raceViewFor(room, 'w', GO)).toMatchObject({ outcome: 'draw', reason: 'both-exploded' });
+    const count = { w: 30, b: 20 };
+    explodeWith(room, first, count[first]);
+    explodeWith(room, second, count[second]);
+    expect(outcomes(room)).toEqual({ w: 'won', b: 'lost', reason: 'both-exploded' });
+  });
+
+  it('AC-504: con lo mismo destapado es empate', () => {
+    const room = started();
+    explodeWith(room, 'w', 25);
+    explodeWith(room, 'b', 25);
+    expect(outcomes(room)).toEqual({ w: 'draw', b: 'draw', reason: 'both-exploded' });
+  });
+
+  it('AC-504: explotar al destapar alrededor cuenta lo que ya habia destapado', () => {
+    const room = started();
+    explodeWith(room, 'b', 1);
+    playRace(room, 'w', 'open', 40, GO);
+    // Un numero destapado con las banderas mal puestas: al destapar alrededor pisa una mina.
+    const { revealed, adjacency, mines } = boardOf(room, 'w');
+    const hidden = (cell: number) =>
+      [-10, -9, -8, -1, 1, 8, 9, 10]
+        .map((d) => cell + d)
+        .filter((n) => n >= 0 && n < 81 && Math.abs((n % 9) - (cell % 9)) <= 1 && !revealed[n]);
+    const number = revealed.findIndex(
+      (seen, cell) =>
+        seen && adjacency[cell] > 0 && hidden(cell).filter((n) => !mines![n]).length >= adjacency[cell],
+    );
+    for (const cell of hidden(number).filter((n) => !mines![n]).slice(0, adjacency[number])) {
+      playRace(room, 'w', 'flag', cell, GO);
+    }
+    expect(playRace(room, 'w', 'chord', number, GO)).toBe(true);
+    expect(boardOf(room, 'w').status).toBe('lost');
+    expect(outcomes(room)).toEqual({ w: 'won', b: 'lost', reason: 'both-exploded' });
+  });
+
+  it('AC-523: al que gana limpiando se le dice cuanto tardo desde el fin de la cuenta', () => {
+    const room = started();
+    clear(room, 'b', GO + 12_345);
+    expect(raceViewFor(room, 'b', GO + 20_000).clearedMs).toBe(12_345);
+    expect(raceViewFor(room, 'w', GO + 20_000).clearedMs).toBeNull();
+  });
+
+  it('AC-523: sin ganar limpiando no hay tiempo', () => {
+    const live = started();
+    playRace(live, 'w', 'open', 40, GO);
+    const byCount = started();
+    explodeWith(byCount, 'w', 30);
+    explodeWith(byCount, 'b', 20);
+    const tie = started();
+    explodeWith(tie, 'w', 20);
+    explodeWith(tie, 'b', 20);
+    const left = started();
+    leaveRace(left, 'b', GO);
+    for (const room of [live, byCount, tie, left]) {
+      for (const color of ['w', 'b'] as const) {
+        expect(raceViewFor(room, color, GO).clearedMs).toBeNull();
+      }
+    }
+  });
+
+  it('AC-523: una sala guardada antes de medir el tiempo se lee sin fallar', () => {
+    const room = started();
+    clear(room, 'w', GO + 500);
+    const saved = JSON.parse(JSON.stringify(room)) as RaceRoom;
+    delete saved.clearedMs;
+    expect(raceViewFor(saved, 'w', GO)).toMatchObject({ outcome: 'won', clearedMs: null });
+  });
+
+  it('AC-512/AC-523: la revancha no arrastra el tiempo de la carrera anterior', () => {
+    const room = started();
+    clear(room, 'w', GO + 500);
+    expect(room.clearedMs).toBe(500);
+    setRaceReady(room, 'w', true, GO + 600);
+    setRaceReady(room, 'b', true, GO + 600);
+    expect(room.clearedMs).toBeUndefined();
   });
 
   it('AC-505: jugar toca el tablero propio y solo ese', () => {
@@ -194,14 +289,48 @@ describe('006 FR-5 carrera', () => {
     // Y su asiento no se le da a un tercero a mitad de carrera.
     expect(isRoomError(takeRaceSeat(room, GO))).toBe(true);
     explode(room, 'b');
-    expect(raceViewFor(room, 'b', GO).outcome).toBe('draw');
+    expect(raceViewFor(room, 'b', GO).phase).toBe('over');
   });
 
-  it('AC-510: irse cuando el rival ya habia explotado es empate', () => {
+  it('AC-510: quien se fue no gana por haber destapado mas', () => {
     const room = started();
-    explode(room, 'w');
+    explodeWith(room, 'w', 30);
+    leaveRace(room, 'w', GO);
+    explodeWith(room, 'b', 20);
+    // No es `both-exploded`: la barra diria que destaparon lo mismo, y no es cierto.
+    expect(raceViewFor(room, 'b', GO)).toMatchObject({ outcome: 'draw', reason: 'abandoned' });
+  });
+
+  it('AC-510: quien se queda gana a uno que se fue tras explotar si destapa mas', () => {
+    const room = started();
+    explodeWith(room, 'w', 20);
+    leaveRace(room, 'w', GO);
+    explodeWith(room, 'b', 30);
+    expect(raceViewFor(room, 'b', GO)).toMatchObject({ outcome: 'won', reason: 'both-exploded' });
+  });
+
+  it.each([
+    ['gana el que exploto si habia destapado mas', 30, 20, 'won'],
+    ['con menos es empate', 10, 20, 'draw'],
+    ['con lo mismo es empate', 20, 20, 'draw'],
+  ] as const)('AC-510: irse cuando el rival ya habia explotado: %s', (_when, exploded, leaver, outcome) => {
+    const room = started();
+    explodeWith(room, 'w', exploded);
+    uncover(room, 'b', leaver);
     leaveRace(room, 'b', GO);
-    expect(raceViewFor(room, 'w', GO)).toMatchObject({ phase: 'over', outcome: 'draw' });
+    expect(raceViewFor(room, 'w', GO)).toMatchObject({ phase: 'over', outcome, reason: 'abandoned' });
+  });
+
+  it.each([
+    [30, 20, 'won'],
+    [10, 20, 'draw'],
+  ] as const)('AC-510: la ausencia contra quien ya exploto: %i contra %i, %s', (exploded, absent, outcome) => {
+    const room = started();
+    explodeWith(room, 'w', exploded);
+    uncover(room, 'b', absent);
+    markRaceDisconnected(room, 'b', room.seats.b!.session, GO);
+    expect(forfeitAbsentRace(room, GO + ABSENCE_FORFEIT_MS)).toBe(true);
+    expect(raceViewFor(room, 'w', GO)).toMatchObject({ outcome, reason: 'abandoned' });
   });
 
   it('AC-510: la ausencia se cobra al agotar el plazo, y volver no lo devuelve', () => {

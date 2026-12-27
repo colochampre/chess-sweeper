@@ -1,5 +1,6 @@
 import { useGame } from '../store.js';
 import { useT } from '../lang.js';
+import { leaveWarning } from '../race.js';
 
 /**
  * Salir de una partida online en curso la cede: el rival gana por abandono. Es una accion
@@ -10,14 +11,14 @@ export function ConfirmLeave() {
   const { t } = useT();
   if (!s.confirmingLeave) return null;
 
-  // En carrera, irse cuando el rival ya exploto es empate (AC-510 de 006).
-  const draw = s.race?.view.rival?.board.status === 'lost';
+  // En carrera, irse contra un rival que ya exploto puede ser empate (AC-510 de 006).
+  const warning = s.race === null ? 'leave.body' : leaveWarning(s.race.view);
 
   return (
     <div className="game-over">
       <div className="card">
         <h2>{t('leave.title')}</h2>
-        <p>{t(draw ? 'leave.bodyDraw' : 'leave.body')}</p>
+        <p>{t(warning)}</p>
         <div className="row">
           <button className="primary" onClick={s.cancelLeave}>
             {t('leave.stay')}

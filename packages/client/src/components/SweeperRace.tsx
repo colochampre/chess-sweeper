@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { RacePhase, RaceSideView } from '@cm/engine';
 import { useGame } from '../store.js';
 import { useT } from '../lang.js';
@@ -8,6 +8,7 @@ import { canPeek, canSweep, countdownNumber, phaseNow, raceStatus, readyLabel, s
 import { ConfirmLeave } from './ConfirmLeave.js';
 import { useSecondsLeft } from './Hud.js';
 import { SweeperBoard, type SweeperBoardProps } from './SweeperBoard.js';
+import { RaceResult } from './RaceResult.js';
 
 /**
  * Lo que se espera antes de subir al resultado. Deja ver como quedo el tablero, y que quien seguia
@@ -63,6 +64,7 @@ function Side({
   winner,
   secondsLeft,
   onPlay,
+  overlay,
 }: {
   name: Key;
   side: RaceSideView;
@@ -70,6 +72,8 @@ function Side({
   winner: boolean;
   secondsLeft?: number | null;
   onPlay?: SweeperBoardProps['onPlay'];
+  /** El cartel, sobre tu tablero. El del rival no lo lleva. */
+  overlay?: ReactNode;
 }) {
   const { t } = useT();
   return (
@@ -77,7 +81,14 @@ function Side({
       <div className="race-name">
         <SideName name={name} side={side} phase={phase} secondsLeft={secondsLeft} />
       </div>
-      <SweeperBoard view={side.board} onPlay={onPlay} />
+      {name === 'side.you' ? (
+        <div className="sweeper-play racing">
+          <SweeperBoard view={side.board} onPlay={onPlay} />
+          {overlay}
+        </div>
+      ) : (
+        <SweeperBoard view={side.board} onPlay={onPlay} />
+      )}
     </section>
   );
 }
@@ -97,11 +108,20 @@ export function SweeperRace() {
   useEffect(() => {
     if (!peekable) setPeek(false);
   }, [peekable]);
-  // El resultado y la revancha estan en la barra, que en un telefono queda por encima (AC-519 de 006).
+  // El cartel va sobre tu tablero: quien miraba el del rival vuelve al suyo (AC-523 de 006).
+  const result = s.raceResult;
+  useEffect(() => {
+    if (result !== null) setPeek(false);
+  }, [result]);
+  // El resultado y la revancha pueden quedar fuera de la vista: se sube al cartel, y sin el, a la
+  // barra (AC-519 de 006).
   const over = race !== null && phaseNow(race, now) === 'over';
   useEffect(() => {
     if (!over) return;
-    const id = window.setTimeout(() => reveal(bar.current), RESULT_DELAY_MS);
+    const id = window.setTimeout(
+      () => reveal(split.current?.querySelector('.sweeper-result') ?? bar.current),
+      RESULT_DELAY_MS,
+    );
     return () => window.clearTimeout(id);
   }, [over]);
   if (race === null) return null;
@@ -113,10 +133,10 @@ export function SweeperRace() {
   const outcome = phase === 'over' ? view.outcome : null;
   const { files, ranks } = view.you.board;
 
-  const pressReady = (): void => {
-    s.readyForRace(!view.you.ready);
+  const setReady = (value: boolean): void => {
+    s.readyForRace(value);
     // Lo siguiente es jugar: si el tablero queda cortado por abajo, se baja hasta el (AC-518 de 006).
-    if (!view.you.ready) reveal(split.current, 'end');
+    if (value) reveal(split.current, 'end');
   };
 
   return (
@@ -128,7 +148,7 @@ export function SweeperRace() {
         {ready !== null && (
           <button
             className={`race-ready${view.you.ready ? '' : ' primary'}`}
-            onClick={pressReady}
+            onClick={() => setReady(!view.you.ready)}
           >
             {t(ready)}
           </button>
@@ -163,6 +183,16 @@ export function SweeperRace() {
           phase={phase}
           winner={outcome === 'won'}
           onPlay={canSweep(race, now) ? s.sweepRace : undefined}
+          overlay={
+            result && (
+              <RaceResult
+                view={view}
+                result={result}
+                onClose={s.closeRaceResult}
+                onRematch={() => setReady(true)}
+              />
+            )
+          }
         />
         {view.rival !== null ? (
           <Side

@@ -63,6 +63,11 @@ export interface RaceRoom {
   seats: Partial<Record<Color, RaceSeat>>;
   winner: Color | null;
   endReason: RaceEndReason | null;
+  /**
+   * Lo que tardo en limpiar su tablero quien gano asi. Opcional: una sala guardada por una version
+   * anterior no lo trae.
+   */
+  clearedMs?: number;
   createdAt: number;
   lastActivity: number;
 }
@@ -96,6 +101,8 @@ export interface RaceView {
   ack: number;
   outcome: 'won' | 'lost' | 'draw' | null;
   reason: RaceEndReason | null;
+  /** Tu tiempo en ms, desde el fin de la cuenta atras. Solo si ganaste limpiando tu tablero. */
+  clearedMs: number | null;
 }
 
 /** Una jugada tal como viaja. `seq` la numera quien la manda. */
@@ -134,6 +141,7 @@ function toLobby(room: RaceRoom): void {
   room.phase = 'lobby';
   room.winner = null;
   room.endReason = null;
+  delete room.clearedMs;
   for (const color of SEATS) {
     const seat = room.seats[color];
     if (seat === undefined) continue;
@@ -237,11 +245,34 @@ export function playRace(
   seat.board = board;
   room.lastActivity = now;
 
-  if (board.status === 'won') finish(room, color, 'cleared');
-  else if (board.status === 'lost' && room.seats[opponentOf(color)]?.board.status === 'lost') {
-    finish(room, null, 'both-exploded');
+  if (board.status === 'won') {
+    room.clearedMs = now - room.startsAt;
+    finish(room, color, 'cleared');
+  } else if (board.status === 'lost' && room.seats[opponentOf(color)]?.board.status === 'lost') {
+    finishExploded(room);
   }
   return true;
+}
+
+/**
+ * Casillas sin mina destapadas. Los dos campos tienen las mismas, asi que compararlas es comparar
+ * tanto por ciento.
+ */
+const openedSafe = (seat: RaceSeat): number => seat.board.revealed.filter(Boolean).length;
+
+/** Quien destapo mas de los dos, o `null` si los mismos. */
+function furthest(room: RaceRoom): Color | null {
+  const { w, b } = room.seats;
+  if (!w || !b || openedSafe(w) === openedSafe(b)) return null;
+  return openedSafe(w) > openedSafe(b) ? 'w' : 'b';
+}
+
+/** AC-504: los dos explotaron. Quien se fue no gana (AC-510). */
+function finishExploded(room: RaceRoom): void {
+  const best = furthest(room);
+  // Sin ganador porque se fue no es "lo mismo destapado": se cuenta como abandono.
+  if (best !== null && room.seats[best]?.left) finish(room, null, 'abandoned');
+  else finish(room, best, 'both-exploded');
 }
 
 /**
@@ -259,11 +290,16 @@ export function sweepRace(
   return playRace(room, color, op, cell, now);
 }
 
-/** Ceder con el tablero en juego. Contra un rival que ya exploto nadie gana (AC-510). */
+/**
+ * Ceder con el tablero en juego: quien cede nunca gana. Contra un rival que ya exploto, este gana
+ * solo si habia destapado mas (AC-510).
+ */
 function forfeit(room: RaceRoom, loser: Color): void {
-  const rival = room.seats[opponentOf(loser)];
-  const alive = rival !== undefined && !isSweeperOver(rival.board);
-  finish(room, alive ? opponentOf(loser) : null, 'abandoned');
+  const stayed = opponentOf(loser);
+  const rival = room.seats[stayed];
+  const wins =
+    rival !== undefined && (!isSweeperOver(rival.board) || (!rival.left && furthest(room) === stayed));
+  finish(room, wins ? stayed : null, 'abandoned');
 }
 
 /** Salida voluntaria. */
@@ -357,5 +393,7 @@ export function raceViewFor(room: RaceRoom, color: Color, now = Date.now()): Rac
             ? 'won'
             : 'lost',
     reason: room.endReason,
+    clearedMs:
+      room.endReason === 'cleared' && room.winner === color ? (room.clearedMs ?? null) : null,
   };
 }

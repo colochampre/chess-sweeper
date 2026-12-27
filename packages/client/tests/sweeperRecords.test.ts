@@ -1,10 +1,11 @@
 /** 006 FR-4: los mejores tiempos del buscaminas individual, sin navegador. */
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
+import { sweeperView, type SweeperLevel } from '@cm/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSwitch } from '../src/components/GameSwitch.js';
-import { SweeperResult } from '../src/components/SweeperResult.js';
+import { NewGameButton, SweeperResult } from '../src/components/SweeperResult.js';
 import { ThemeSwitch } from '../src/components/ThemeSwitch.js';
 import { translate } from '../src/i18n.js';
 import { useLang } from '../src/lang.js';
@@ -87,29 +88,20 @@ describe('006 AC-408 la lista de mejores tiempos', () => {
 });
 
 describe('006 AC-412 cuanto se llevaba destapado', () => {
-  /** Un tablero con `mines` minas al principio y las `open` primeras casillas libres destapadas. */
-  const board = (size: number, mines: number, open: number) => ({
-    mines: Array.from({ length: size }, (_, i) => i < mines),
-    revealed: Array.from({ length: size }, (_, i) => i >= mines && i < mines + open),
-  });
-  const percent = ({ revealed, mines }: ReturnType<typeof board>) => safePercent(revealed, mines).toFixed(2);
+  /** Las casillas como se ven: `open` destapadas y el resto como diga `rest`. */
+  const percent = (size: number, mineCount: number, open: number, rest = '#') =>
+    safePercent({ cells: '1'.repeat(open) + rest.repeat(size - open), mineCount }).toFixed(2);
 
   it('AC-412: casillas libres destapadas sobre todas las libres', () => {
-    expect(percent(board(81, 10, 48))).toBe('67.61');
+    expect(percent(81, 10, 48)).toBe('67.61');
   });
 
-  it('AC-412: la mina pisada no cuenta aunque figure destapada', () => {
-    const only = board(81, 10, 0);
-    only.revealed[0] = true;
-    expect(percent(only)).toBe('0.00');
+  it('AC-412: las minas y las banderas no cuentan, ni la que exploto', () => {
+    for (const rest of ['X', '*', 'F', 'x']) expect(percent(81, 10, 0, rest)).toBe('0.00');
   });
 
   it('AC-412: a una casilla de ganar el experto no dice 100', () => {
-    expect(percent(board(480, 99, 380))).toBe('99.74');
-  });
-
-  it('AC-412: sin minas repartidas no hay nada destapado', () => {
-    expect(safePercent([false, false], null)).toBe(0);
+    expect(percent(480, 99, 380)).toBe('99.74');
   });
 });
 
@@ -237,7 +229,7 @@ describe('006 FR-4 al ganar', () => {
     const { board, result } = game();
     expect(result).toEqual({
       outcome: 'lost',
-      pct: safePercent(board.revealed, board.mines),
+      pct: safePercent(sweeperView(board)),
       best: times(9000, 12000),
     });
     expect(writes).toBe(0);
@@ -277,14 +269,12 @@ describe('006 AC-409 el cartel', () => {
     { ms: 9000, at: T0 },
     { ms: 10800, at: T0 },
   ];
-  const draw = (result: object, level = 'beginner') =>
+  const draw = (result: object, level: SweeperLevel = 'beginner') =>
     renderToStaticMarkup(
       createElement(SweeperResult, {
         result,
-        level,
         onClose: () => {},
-        onNewGame: () => {},
-        onPickLevel: () => {},
+        action: createElement(NewGameButton, { level, onNewGame: () => {}, onPickLevel: () => {} }),
       } as unknown as Parameters<typeof SweeperResult>[0]),
     );
   const render = (isRecord: boolean) => draw({ outcome: 'won', ms: 10800, best, place: 1, isRecord });

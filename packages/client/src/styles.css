@@ -1189,6 +1189,69 @@ button.danger:hover:not(:disabled) {
   width: 0;
   min-width: 100%;
 }
+/*
+ * El cartel de haber ganado comparte celda con el tablero, sin moverlo ni cambiar su tamano. La
+ * tarjeta mide siempre lo mismo: con el telefono tumbado asoma por los lados del tablero, que ahi es
+ * mas estrecho que ella, y asi cabe de alto sin desplazarse.
+ */
+.sweeper-play {
+  display: grid;
+}
+.sweeper-play > * {
+  grid-area: 1 / 1;
+}
+.sweeper-play > .sweeper {
+  align-self: start;
+}
+.sweeper-play > .game-over {
+  position: relative;
+  width: 0;
+  min-width: 100%;
+}
+.game-over .card.sweeper-result {
+  flex: none;
+  width: 272px;
+  margin: 6px;
+  padding: 0.8rem 0.6rem;
+}
+.result-face svg {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 0.4rem;
+}
+.game-over .sweeper-result h2 {
+  font-size: 1.3rem;
+}
+.game-over .sweeper-result p {
+  margin-bottom: 0.6rem;
+}
+/* Las columnas son de la lista y no de cada fila: la resaltada va en negrita y es mas ancha. */
+.best-times {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 0.8rem;
+  list-style: none;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.best-times li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding: 0.15rem 0.6rem;
+  border-radius: 4px;
+  text-align: right;
+}
+.best-times li > :first-child {
+  text-align: left;
+}
+.best-times li[aria-current] {
+  background: var(--selected);
+  font-weight: 700;
+}
 .sweeper {
   --sweeper-chrome: 270px;
   --cell-min: 20px;

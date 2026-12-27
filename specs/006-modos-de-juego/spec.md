@@ -60,9 +60,22 @@ Es el mismo motor sin minas, no una segunda copia de las reglas.
   y despues las casillas.
 - **AC-407** Lo que va debajo del tablero, el boton y la ayuda, empieza y termina donde el, sea cual sea
   el nivel.
+- **AC-408** Los 3 mejores tiempos de cada nivel se guardan en el navegador, sin servidor. Un dato
+  guardado que no tiene la forma esperada se ignora, y sin almacenamiento se juega igual.
+- **AC-409** Solo al ganar sale un cartel sobre el tablero con una cara riendo, el tiempo en segundos
+  con dos decimales y los mejores tiempos del nivel con su fecha, resaltado el recien hecho. La frase
+  bajo el tablero dice el mismo tiempo.
+- **AC-410** El cartel dice record cuando el tiempo es menor que alguno de los que ya estaban
+  guardados en ese nivel. Ni la primera victoria, ni llenar un puesto libre, ni empatar lo son. Se
+  compara en centesimas, lo mismo que se ve.
+- **AC-411** El cartel tiene dos botones: ver el tablero, que lo cierra y deja la partida como quedo,
+  y partida nueva, que reinicia el mismo nivel. Ninguno toma el foco solo.
 
 AC-404 esta cubierto en parte en `packages/client/tests/sweeper.test.ts`: que la partida no depende de
 la pantalla. Como se coloca, AC-406 y AC-407 son maquetado y se comprueban a mano.
+AC-408 a AC-411 estan en `packages/client/tests/sweeperRecords.test.ts`: la tabla, lo guardado, el
+estado al ganar y lo que pinta el cartel. Su aspecto, que quepa sobre el tablero y el foco al pulsar
+se comprueban a mano.
 
 ## FR-5 · Carrera
 

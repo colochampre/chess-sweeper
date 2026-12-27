@@ -7,7 +7,8 @@ import { SevenSegment } from './SevenSegment.js';
 
 type Mood = 'smile' | 'worried' | 'cool' | 'dead';
 
-function Face({ mood }: { mood: Mood }) {
+/** `laugh` es solo la del cartel: el boton del tablero no la pone. */
+export function Face({ mood }: { mood: Mood | 'laugh' }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <circle cx="16" cy="16" r="13" fill="#ffd93b" stroke="#111" strokeWidth="1.8" />
@@ -18,13 +19,17 @@ function Face({ mood }: { mood: Mood }) {
           <path d="M4 11.5h24" stroke="#111" strokeWidth="1.8" />
           <path d="M7.5 11.5h7.5c0 4-1.4 5.5-3.7 5.5s-3.8-1.5-3.8-5.5zM17 11.5h7.5c0 4-1.4 5.5-3.7 5.5S17 15.5 17 11.5z" fill="#111" />
         </>
+      ) : mood === 'laugh' ? (
+        <path d="M8.5 13.5q3-4.5 6 0M17.5 13.5q3-4.5 6 0" fill="none" stroke="#111" strokeWidth="1.9" strokeLinecap="round" />
       ) : (
         <g fill="#111">
           <circle cx="11.5" cy="12.5" r="1.9" />
           <circle cx="20.5" cy="12.5" r="1.9" />
         </g>
       )}
-      {mood === 'worried' ? (
+      {mood === 'laugh' ? (
+        <path d="M8 17.5h16a8 8 0 0 1-16 0z" fill="#111" />
+      ) : mood === 'worried' ? (
         <circle cx="16" cy="21.5" r="2.8" fill="none" stroke="#111" strokeWidth="1.9" />
       ) : (
         <path
@@ -298,11 +303,18 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
 }
 
 /** La columna del tablero en el menu y en la espera. Lo que va debajo mide lo que el tablero. */
-export function SweeperStage({ children, ...board }: SweeperBoardProps & { children?: ReactNode }) {
+export function SweeperStage({
+  children,
+  overlay,
+  ...board
+}: SweeperBoardProps & { children?: ReactNode; overlay?: ReactNode }) {
   return (
     <div className="stage sweeper-stage">
       <div className="sweeper-table">
-        <SweeperBoard {...board} />
+        <div className="sweeper-play">
+          <SweeperBoard {...board} />
+          {overlay}
+        </div>
         <div className="stage-foot">{children}</div>
       </div>
     </div>

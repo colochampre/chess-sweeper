@@ -17,6 +17,7 @@ Los criterios viven en `specs/006-modos-de-juego/spec.md`, FR-5.
 - [x] T1 (S2, delegada: escritura de varios archivos, riesgo: contrato del protocolo) Desempate por porcentaje y tiempo del ganador en el motor · a4b0002
 - [x] T2 (S1 S3, delegada, junto con T1) Cartel en la pantalla de la carrera · a4b0002
 - [x] T3 (inline) Comprobacion con dos navegadores contra el servidor de LAN y contra `wrangler dev` · a4b0002
+- [x] T4 Titulo propio al ganar habiendo explotado, etiquetas cortas de la revancha y botones a lo ancho (pedido del usuario) · 738cc4e
 
 ## Log
 ### L1 · 2026-12-27 · Pedido original
@@ -34,3 +35,10 @@ vez, revancha, abandono, recarga y dos empates con lo mismo destapado. Corregido
 oscuro tapaba toda la columna y el titulo no iba en mayusculas como en el individual.
 Riesgo nativo: medio, sin revision por estar RDD desactivado. Sin probar: el Worker desplegado, Firefox,
 Safari ni un telefono real.
+
+### L3 · 2026-12-27 · Ajustes del cartel
+Ganar habiendo explotado dice "Llegaste mas lejos!"; "Bien hecho!" queda para quien no exploto. En el
+cartel, la revancha dice "Aceptar revancha" o "Esperando…"; la barra conserva sus frases.
+475 tests en verde con la suite sola. A la vez que typecheck y build, AC-103 (IA, sin tocar) paso su limite
+de 5 s por 30 ms; sola tarda 3,2 s. En Edge, contra LAN, 7 carreras y 11 partidas del individual de 320 a
+1920 px, en los dos idiomas: una fila, de borde a borde y sin texto cortado.

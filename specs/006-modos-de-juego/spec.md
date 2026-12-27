@@ -62,20 +62,28 @@ Es el mismo motor sin minas, no una segunda copia de las reglas.
   el nivel.
 - **AC-408** Los 3 mejores tiempos de cada nivel se guardan en el navegador, sin servidor. Un dato
   guardado que no tiene la forma esperada se ignora, y sin almacenamiento se juega igual.
-- **AC-409** Solo al ganar sale un cartel sobre el tablero con una cara riendo, el tiempo en segundos
-  con dos decimales y los mejores tiempos del nivel con su fecha, resaltado el recien hecho. La frase
-  bajo el tablero dice el mismo tiempo.
+- **AC-409** Al terminar, gane o pierda, sale un cartel sobre el tablero con los mejores tiempos del
+  nivel y su fecha. Al ganar lleva una cara riendo y el tiempo en segundos con dos decimales, con el
+  recien hecho resaltado, y la frase bajo el tablero dice el mismo tiempo. Al perder lleva una cara
+  vendada y cuanto se habia destapado, sin resaltar ninguno, y si no hay tiempos no hay lista.
+  Perder no guarda nada.
 - **AC-410** El cartel dice record cuando el tiempo es menor que alguno de los que ya estaban
   guardados en ese nivel. Ni la primera victoria, ni llenar un puesto libre, ni empatar lo son. Se
   compara en centesimas, lo mismo que se ve.
-- **AC-411** El cartel tiene dos botones: ver el tablero, que lo cierra y deja la partida como quedo,
-  y partida nueva, que reinicia el mismo nivel. Ninguno toma el foco solo.
+- **AC-411** El cartel permite ver el tablero, que lo cierra y deja la partida como quedo, y empezar
+  una partida nueva del mismo nivel. Una flecha pegada a ese boton despliega los tres niveles, con el
+  actual marcado, y elegir uno empieza una partida en el. Ningun boton toma el foco solo.
+- **AC-412** Lo destapado al perder son las casillas sin mina abiertas sobre todas las sin mina, en
+  tanto por ciento con dos decimales. La mina pisada no cuenta.
+- **AC-413** El cartel tarda 700 ms en salir, para que se vea como quedo el tablero y nadie pulse un
+  boton sin querer. Con menos movimiento sale sin fundido, pero espera igual.
 
 AC-404 esta cubierto en parte en `packages/client/tests/sweeper.test.ts`: que la partida no depende de
 la pantalla. Como se coloca, AC-406 y AC-407 son maquetado y se comprueban a mano.
-AC-408 a AC-411 estan en `packages/client/tests/sweeperRecords.test.ts`: la tabla, lo guardado, el
-estado al ganar y lo que pinta el cartel. Su aspecto, que quepa sobre el tablero y el foco al pulsar
-se comprueban a mano.
+AC-408 a AC-413 estan en `packages/client/tests/sweeperRecords.test.ts`: la tabla, lo guardado, el
+porcentaje, el estado al terminar, lo que pinta el cartel y que la hoja de estilos pide la espera. Su
+aspecto, que quepa sobre el tablero, hacia donde abre el desplegable, la espera en el navegador y el
+foco al pulsar se comprueban a mano.
 
 ## FR-5 · Carrera
 

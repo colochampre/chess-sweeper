@@ -81,3 +81,13 @@ export function addTime(list: readonly SweeperRecord[], entry: SweeperRecord): A
 export const toHundredths = (ms: number): number => Math.floor(ms / 10) * 10;
 
 export const formatScore = (ms: number): string => (toHundredths(ms) / 1000).toFixed(2);
+
+/**
+ * Cuanto se llevaba destapado, en tanto por ciento de las casillas sin mina (AC-412 de 006). Las
+ * minas no cuentan ni destapadas.
+ */
+export function safePercent(revealed: readonly boolean[], mines: readonly boolean[] | null): number {
+  if (mines === null) return 0;
+  const safe = mines.filter((mine) => !mine).length;
+  return (100 * revealed.filter((seen, cell) => seen && !mines[cell]).length) / safe;
+}

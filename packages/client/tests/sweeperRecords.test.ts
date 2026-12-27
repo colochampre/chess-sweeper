@@ -1,8 +1,11 @@
 /** 006 FR-4: los mejores tiempos del buscaminas individual, sin navegador. */
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GameSwitch } from '../src/components/GameSwitch.js';
 import { SweeperResult } from '../src/components/SweeperResult.js';
+import { ThemeSwitch } from '../src/components/ThemeSwitch.js';
 import { translate } from '../src/i18n.js';
 import { useLang } from '../src/lang.js';
 import {
@@ -10,6 +13,7 @@ import {
   formatScore,
   loadRecords,
   resolveRecords,
+  safePercent,
   saveRecords,
   type SweeperRecord,
 } from '../src/sweeperRecords.js';
@@ -79,6 +83,33 @@ describe('006 AC-408 la lista de mejores tiempos', () => {
     expect([10800, 10809, 0, 999, 61234].map(formatScore)).toEqual([
       '10.80', '10.80', '0.00', '0.99', '61.23',
     ]);
+  });
+});
+
+describe('006 AC-412 cuanto se llevaba destapado', () => {
+  /** Un tablero con `mines` minas al principio y las `open` primeras casillas libres destapadas. */
+  const board = (size: number, mines: number, open: number) => ({
+    mines: Array.from({ length: size }, (_, i) => i < mines),
+    revealed: Array.from({ length: size }, (_, i) => i >= mines && i < mines + open),
+  });
+  const percent = ({ revealed, mines }: ReturnType<typeof board>) => safePercent(revealed, mines).toFixed(2);
+
+  it('AC-412: casillas libres destapadas sobre todas las libres', () => {
+    expect(percent(board(81, 10, 48))).toBe('67.61');
+  });
+
+  it('AC-412: la mina pisada no cuenta aunque figure destapada', () => {
+    const only = board(81, 10, 0);
+    only.revealed[0] = true;
+    expect(percent(only)).toBe('0.00');
+  });
+
+  it('AC-412: a una casilla de ganar el experto no dice 100', () => {
+    expect(percent(board(480, 99, 380))).toBe('99.74');
+  });
+
+  it('AC-412: sin minas repartidas no hay nada destapado', () => {
+    expect(safePercent([false, false], null)).toBe(0);
   });
 });
 
@@ -158,7 +189,7 @@ describe('006 FR-4 al ganar', () => {
   it('AC-408/AC-409: ganar guarda el tiempo y prepara el cartel', () => {
     win(10800);
     const record = { ms: 10800, at: T0 + 10800 };
-    expect(game().result).toEqual({ ms: 10800, best: [record], place: 0, isRecord: false });
+    expect(game().result).toEqual({ outcome: 'won', ms: 10800, best: [record], place: 0, isRecord: false });
     expect(loadRecords()).toEqual({ beginner: [record] });
   });
 
@@ -190,11 +221,31 @@ describe('006 FR-4 al ganar', () => {
     expect(msOf(game().result!.best)).toEqual([2000]);
   });
 
-  it('AC-408/AC-409: perder no guarda nada ni muestra el cartel', () => {
+  /** Destapa la primera casilla y despues una mina. */
+  const lose = () => {
     game().play('open', 0);
     game().play('open', game().board.mines!.indexOf(true));
     expect(game().board.status).toBe('lost');
-    expect(game().result).toBeNull();
+  };
+
+  it('AC-408/AC-409: perder prepara el cartel con lo guardado y no escribe nada', () => {
+    game().play('open', 0);
+    // Guardados despues de empezar: se leen al terminar.
+    saveRecords({ beginner: times(9000, 12000), expert: times(5) });
+    writes = 0;
+    game().play('open', game().board.mines!.indexOf(true));
+    const { board, result } = game();
+    expect(result).toEqual({
+      outcome: 'lost',
+      pct: safePercent(board.revealed, board.mines),
+      best: times(9000, 12000),
+    });
+    expect(writes).toBe(0);
+  });
+
+  it('AC-409: perder sin tiempos guardados deja la lista vacia', () => {
+    lose();
+    expect(game().result).toMatchObject({ outcome: 'lost', best: [] });
     expect(writes).toBe(0);
   });
 
@@ -221,24 +272,27 @@ describe('006 FR-4 al ganar', () => {
 describe('006 AC-409 el cartel', () => {
   // Pintando en el servidor, el idioma es el inicial del store.
   const lang = useLang.getState().lang;
-  const render = (isRecord: boolean) =>
+  const say = (es: string, en: string) => (lang === 'es' ? es : en);
+  const best = [
+    { ms: 9000, at: T0 },
+    { ms: 10800, at: T0 },
+  ];
+  const draw = (result: object, level = 'beginner') =>
     renderToStaticMarkup(
       createElement(SweeperResult, {
-        result: {
-          ms: 10800,
-          best: [
-            { ms: 9000, at: T0 },
-            { ms: 10800, at: T0 },
-          ],
-          place: 1,
-          isRecord,
-        },
+        result,
+        level,
         onClose: () => {},
         onNewGame: () => {},
-      }),
+        onPickLevel: () => {},
+      } as unknown as Parameters<typeof SweeperResult>[0]),
     );
+  const render = (isRecord: boolean) => draw({ outcome: 'won', ms: 10800, best, place: 1, isRecord });
+  const lost = (list = best) => draw({ outcome: 'lost', pct: (48 / 71) * 100, best: list });
+  /** Los botones a la vista: las opciones del menu van aparte. */
+  const buttons = (html: string) => html.match(/<button(?![^>]*role="menuitemradio")/g);
 
-  it('AC-409/AC-411: titulo, tiempo, mejores tiempos con su fecha y dos botones', () => {
+  it('AC-409/AC-411: titulo, tiempo, mejores tiempos con su fecha y botones', () => {
     const html = render(false);
     expect(html).toContain('role="dialog"');
     expect(html).toContain(translate(lang, 'sweeper.wellDone'));
@@ -246,7 +300,7 @@ describe('006 AC-409 el cartel', () => {
     expect(html).toContain('9.00');
     expect(html).toContain(new Intl.DateTimeFormat(lang, { dateStyle: 'short' }).format(T0));
     expect(html.match(/<li/g)).toHaveLength(2);
-    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(buttons(html)).toHaveLength(3);
     expect(html).not.toContain('autofocus');
     // La fila recien hecha, y solo ella.
     expect(html.match(/aria-current/g)).toHaveLength(1);
@@ -256,5 +310,53 @@ describe('006 AC-409 el cartel', () => {
   it('AC-410: el titulo cambia cuando es record', () => {
     expect(render(true)).toContain(translate(lang, 'sweeper.newRecord'));
     expect(render(true)).not.toContain(translate(lang, 'sweeper.wellDone'));
+  });
+
+  it('AC-409: al perder dice que se perdio y cuanto se llevaba, sin resaltar ningun tiempo', () => {
+    const html = lost();
+    expect(html).toContain(say('Perdiste esta vez', 'You lost this one'));
+    expect(html).toContain(say('Completaste el 67.61% del tablero', 'Game 67.61% complete'));
+    expect(html).not.toContain(translate(lang, 'sweeper.wellDone'));
+    expect(html.match(/<li/g)).toHaveLength(2);
+    expect(html).not.toContain('aria-current');
+    expect(buttons(html)).toHaveLength(3);
+  });
+
+  it('AC-409: sin tiempos en el nivel no queda ni la lista vacia', () => {
+    const html = lost([]);
+    expect(html).toContain(say('Perdiste esta vez', 'You lost this one'));
+    expect(html).not.toContain('<ol');
+  });
+
+  it('AC-411: el desplegable ofrece los tres niveles y marca el actual, al ganar y al perder', () => {
+    for (const html of [draw({ outcome: 'lost', pct: 0, best: [] }, 'intermediate'), render(false)]) {
+      expect(html).toContain(say('Partida nueva en otro nivel', 'New game at another level'));
+      expect(html.match(/role="menuitemradio"/g)).toHaveLength(3);
+      expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+      for (const count of [10, 40, 99]) {
+        expect(html).toContain(translate(lang, 'sweeper.mines', { count }));
+      }
+    }
+    const items = draw({ outcome: 'lost', pct: 0, best: [] }, 'intermediate').split('role="menuitemradio"');
+    expect(items[2]).toContain('aria-checked="true"');
+    expect(items[2]).toContain(translate(lang, 'sweeper.mines', { count: 40 }));
+  });
+
+  it('AC-101/AC-1301: los desplegables del juego y del tema siguen con su icono y sus nombres', () => {
+    for (const [component, count] of [[GameSwitch, 3], [ThemeSwitch, 2]] as const) {
+      const html = renderToStaticMarkup(createElement(component));
+      expect(html.match(/role="menuitemradio"/g)).toHaveLength(count);
+      expect(html.split('role="menu"')[0]).toMatch(/<(img|svg)/);
+      expect(html).toContain('<strong>');
+    }
+  });
+
+  it('AC-413: espera 700 ms antes de salir, tambien con menos movimiento', () => {
+    const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+    const rules = [...css.matchAll(/\.sweeper-play > \.game-over \{([^}]*)\}/g)].map((m) => m[1]);
+    expect(rules).toHaveLength(2);
+    expect(rules[0]).toContain('result-wait 0.7s, fade-in 0.25s ease-out 0.7s backwards');
+    expect(rules[1]).toMatch(/animation: result-wait 0\.7s;/);
+    expect(css).toMatch(/@keyframes result-wait \{\s*from,\s*to \{\s*visibility: hidden;/);
   });
 });

@@ -1207,10 +1207,26 @@ button.danger:hover:not(:disabled) {
   position: relative;
   width: 0;
   min-width: 100%;
+  /*
+   * Espera antes de salir, como el resultado de la carrera: deja ver como quedo el tablero, y quien
+   * seguia tocando casillas no se encuentra un boton bajo el dedo. Escondido no se puede pulsar.
+   */
+  animation: result-wait 0.7s, fade-in 0.25s ease-out 0.7s backwards;
+}
+@keyframes result-wait {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sweeper-play > .game-over {
+    animation: result-wait 0.7s;
+  }
 }
 .game-over .card.sweeper-result {
   flex: none;
-  width: 272px;
+  width: 296px;
   margin: 6px;
   padding: 0.8rem 0.6rem;
 }
@@ -1222,6 +1238,64 @@ button.danger:hover:not(:disabled) {
 }
 .game-over .sweeper-result h2 {
   font-size: 1.3rem;
+}
+.sweeper-result.won h2 {
+  color: var(--warn);
+}
+.sweeper-result.lost h2 {
+  color: var(--danger);
+}
+/* Los tres botones en una fila: con dos, el cartel no cabe de alto en un telefono tumbado. */
+.sweeper-result .row {
+  gap: 0.4rem;
+}
+.sweeper-result .row > button,
+.split > button {
+  padding-inline: 0.65rem;
+}
+/* Partida nueva y la flecha de los niveles: dos botones que se ven como uno. */
+.split {
+  display: flex;
+}
+.split > button {
+  border-radius: 6px 0 0 6px;
+}
+.level-switch {
+  display: flex;
+}
+.level-switch .picker-button,
+.level-switch .picker-button:hover:not(:disabled) {
+  justify-content: center;
+  width: 34px;
+  padding: 0;
+  background: var(--accent);
+  border-color: var(--accent);
+  border-left-color: var(--accent-lo);
+  border-radius: 0 6px 6px 0;
+}
+.level-switch .picker-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+/* El boton esta al pie del cartel: el menu sale hacia arriba, y la flecha lo dice. */
+.level-switch .picker-button .caret {
+  border-top-color: var(--on-accent);
+  transform: rotate(180deg);
+}
+.level-switch .picker-button[aria-expanded='true'] .caret {
+  transform: none;
+}
+.level-switch .picker-menu {
+  top: auto;
+  bottom: calc(100% + 0.4rem);
+  left: auto;
+  right: 0;
+}
+.level-switch .picker-menu:not(.open) {
+  transform: translateY(0.5rem);
+}
+/* Apilada a la izquierda tambien cuando se da vuelta con el tablero. */
+.level-switch .board-size {
+  align-self: flex-start;
 }
 .game-over .sweeper-result p {
   margin-bottom: 0.6rem;

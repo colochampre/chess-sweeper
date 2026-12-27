@@ -8,6 +8,7 @@ import { loadSeat } from '../online.js';
 import { SweeperStage } from './SweeperBoard.js';
 import { SweeperResult } from './SweeperResult.js';
 import { JoinRow, ResumePanel } from './MenuParts.js';
+import { BoardSize } from './BoardSize.js';
 import { Rail } from './Rail.js';
 
 /** Late mientras corre el cronometro, y solo entonces. */
@@ -48,7 +49,15 @@ export function SweeperMenu() {
         onRestart={restart}
         seconds={seconds}
         overlay={
-          result && <SweeperResult result={result} onClose={closeResult} onNewGame={restart} />
+          result && (
+            <SweeperResult
+              result={result}
+              level={level}
+              onClose={closeResult}
+              onNewGame={restart}
+              onPickLevel={setLevel}
+            />
+          )
         }
       >
         <div className="narrow-only dock">
@@ -96,9 +105,7 @@ export function SweeperMenu() {
                   onClick={() => setLevel(value)}
                 >
                   <strong>{t('sweeper.mines', { count: size.mineCount })}</strong>
-                  <small className={`board-size${size.files > size.ranks ? ' wide' : ''}`}>
-                    <span>{size.ranks}</span>x<span>{size.files}</span>
-                  </small>
+                  <BoardSize size={size} />
                 </button>
               );
             })}

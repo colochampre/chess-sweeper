@@ -9,12 +9,31 @@ import {
   type SweeperState,
 } from '@cm/engine';
 import { playExplosion, playOutcome, playReveal } from './sfx.js';
-import { addTime, loadRecords, saveRecords, toHundredths, type AddedTime } from './sweeperRecords.js';
+import {
+  addTime,
+  loadRecords,
+  safePercent,
+  saveRecords,
+  toHundredths,
+  type AddedTime,
+  type SweeperRecord,
+} from './sweeperRecords.js';
 
-/** La partida ganada y como quedo en la tabla: lo que dice el cartel (AC-409 de 006). */
+/** La partida ganada y como quedo en la tabla. */
 export interface SweeperWin extends AddedTime {
+  outcome: 'won';
   ms: number;
 }
+
+/** La partida perdida: hasta donde se llego, y la tabla como estaba. */
+export interface SweeperLoss {
+  outcome: 'lost';
+  pct: number;
+  best: SweeperRecord[];
+}
+
+/** Lo que dice el cartel (AC-409 de 006). */
+export type SweeperOutcome = SweeperWin | SweeperLoss;
 
 /**
  * El buscaminas individual (006 FR-4). Store aparte del de la partida: no comparte nada con el
@@ -26,8 +45,8 @@ interface SweeperGame {
   board: SweeperState;
   startedAt: number | null;
   endedAt: number | null;
-  /** Solo tras ganar, y mientras el cartel este abierto. */
-  result: SweeperWin | null;
+  /** Solo con la partida terminada, y mientras el cartel este abierto. */
+  result: SweeperOutcome | null;
   setLevel: (level: SweeperLevel) => void;
   restart: () => void;
   play: (op: SweeperOp, cell: number) => void;
@@ -60,7 +79,12 @@ export const useSweeper = create<SweeperGame>((set, get) => ({
       board,
       startedAt,
       endedAt: isSweeperOver(board) ? now : null,
-      result: board.status === 'won' ? recordWin(before.level, now - (startedAt ?? now), now) : null,
+      result:
+        board.status === 'won'
+          ? recordWin(before.level, now - (startedAt ?? now), now)
+          : board.status === 'lost'
+            ? readLoss(before.level, board)
+            : null,
     });
     if (board.status === 'lost') playExplosion();
     else if (board.status === 'won') playOutcome('win');
@@ -74,7 +98,16 @@ function recordWin(level: SweeperLevel, elapsed: number, at: number): SweeperWin
   const records = loadRecords();
   const added = addTime(records[level] ?? [], { ms, at });
   if (added.place !== null) saveRecords({ ...records, [level]: added.best });
-  return { ms, ...added };
+  return { outcome: 'won', ms, ...added };
+}
+
+/** Perder no escribe nada. */
+function readLoss(level: SweeperLevel, board: SweeperState): SweeperLoss {
+  return {
+    outcome: 'lost',
+    pct: safePercent(board.revealed, board.mines),
+    best: loadRecords()[level] ?? [],
+  };
 }
 
 const opened = (board: SweeperState): number => board.revealed.filter(Boolean).length;

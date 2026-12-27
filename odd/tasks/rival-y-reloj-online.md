@@ -19,6 +19,7 @@ Rama: `fix/rival-y-reloj-online`, encima de `feat/cartel-carrera` · Entrega: un
 - [x] T2 (S1 S3, delegada, junto con T1) Pildora compartida, estado del rival y cartel de final sin revancha si se fue · 3aa053b
 - [x] T3 (inline) Comprobacion con dos navegadores contra el servidor de LAN y contra `wrangler dev` · 3aa053b
 - [x] T4 (inline, hallazgo de T1) El Worker guarda el final por tiempo: sin eso, al dormirse la sala la partida volvia a estar en curso · 3aa053b
+- [x] T5 (inline, pedido del usuario) Listo como pildora verde en la carrera, AC-1311 de 004 · de300b2
 
 ## Log
 ### L1 · 2026-12-27 · Pedido original
@@ -37,3 +38,8 @@ Una vez, contra `wrangler dev`, el aviso de desconexion no habia llegado a los 5
 Sin probar: el final por tiempo en un navegador (minimo cinco minutos; lo cubre un test), el Worker desplegado,
 Firefox, Safari ni un telefono real.
 Pendiente, ya estaba: quien vuelve tras una caida no ve si el rival habia pedido la revancha.
+
+### L3 · 2026-12-27 · Listo como pildora
+502 tests, typecheck y compilacion en verde. En Edge contra LAN, 4 salas de 320 a 1366 px con los dos temas y
+idiomas: sale en cada lado, se quita al cancelar, no mueve nada y no queda atenuada. Se repitieron 3 finales de
+ajedrez y una carrera en la que el rival se va. "Exploto" sigue como texto.

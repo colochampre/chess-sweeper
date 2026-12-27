@@ -3,19 +3,23 @@ Objetivo: que el jugador tenga un registro propio de sus 3 mejores tiempos, sin 
 Rama: `feat/mejores-tiempos` · Entrega: un PR · Tests: `npm test`, `npm run typecheck` · TDD: si (CLAUDE.md del usuario) · RDD: desactivado (global)
 
 ## Specs
-Los criterios viven en `specs/006-modos-de-juego/spec.md`, FR-4 (AC-408 a AC-411).
+Los criterios viven en `specs/006-modos-de-juego/spec.md`, FR-4 (AC-408 a AC-413).
 - S1 "guardar los mejores 3 tiempos en el navegador del usuario [...] no depender de una base de datos" → AC-408
 - S2 "un cartel al terminar una partida al estilo de Tablas acordadas [...] una carita feliz [...] el score con el tiempo realizado con dos decimales, los 3 mejores tiempos del usuario, y dos botones, uno para ver el tablero y otro de nuevo juego" → AC-409, AC-411
 - S3 "un mensaje 'Well done!' o 'New record!'" y "cuando supera cualquiera de sus mejores 3 tiempos" → AC-410
-- Supuestos: un registro por nivel; solo el individual, no la carrera; el cartel sale al ganar, no al perder;
+- S4 "En el caso de perder, el cartel se muestra, pero distinto" (imagen: cara con venda, "You lost this one", "Game 67.61% complete", mejores tiempos) → AC-409, AC-412
+- S5 "la idea del boton desplegable con las dificultades lo podemos incorporar" → AC-411
+- Supuestos: un registro por nivel; solo el individual, no la carrera;
   es record si es menor que alguno de los tiempos ya guardados, asi que llenar un hueco libre no lo es
   (coincide con la imagen de ejemplo); se guarda la fecha, como en la imagen.
-- Fuera de alcance: porcentaje de victorias, racha y el desplegable de "New Game" de la imagen.
+  El porcentaje al perder son las casillas libres destapadas sobre el total: 48 de 71 da el 67,61 % de la imagen.
+- Fuera de alcance: porcentaje de victorias y racha.
 
 ## Tasks
 - [x] T1 (S1 S3, delegada: escritura de varios archivos) Registro de tiempos y su sitio en el store · 0b9a74f
 - [x] T2 (S2 S3, delegada, junto con T1) Cartel, textos en los dos idiomas y estilos · 0b9a74f
 - [x] T3 (S2, inline) Comprobacion en navegador: temas, idiomas, niveles, movil y escritorio · 0b9a74f
+- [x] T4 (S4 S5, delegada: escritura de varios archivos) Cartel al perder y desplegable de niveles, con su comprobacion en navegador · 210a9c2
 
 ## Log
 ### L1 · 2026-12-27 · Pedido original
@@ -29,3 +33,14 @@ de tamano respecto a `main` y el cartel se ve entero. Corregido al mirarlo: colu
 cartel fuera de la vista con el telefono tumbado, y records por milisegundos que no se ven.
 Riesgo nativo: medio, sin revision por estar RDD desactivado. Sin probar en Firefox, Safari ni en un
 telefono real.
+
+### L3 · 2026-12-27 · Cambio de alcance pedido por el usuario
+> En el caso de perder, el cartel se muestra, pero distinto: [imagen]
+> Como dijiste, el porcentaje de victorias y la racha quedan afuera, pero la idea del boton desplegable con las dificultades lo podemos incorporar. Se puede?
+
+### L4 · 2026-12-27 · Comprobacion de T4
+433 tests (10 nuevos), typecheck y compilacion en verde. En Edge, 11 partidas mas entre 320 y 1920 px,
+9 perdidas y 2 ganadas: porcentaje correcto, menu a la vista y pulsable, cartel entero y sin mover el
+tablero, espera de unos 700 ms sin poder pulsarlo, tambien con menos movimiento. Corregido al mirarlo:
+los botones no cabian en una fila y el cartel se salia con el telefono tumbado.
+Sin probar en Firefox, Safari ni en un telefono real.

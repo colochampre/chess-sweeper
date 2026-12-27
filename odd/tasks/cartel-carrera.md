@@ -18,6 +18,7 @@ Los criterios viven en `specs/006-modos-de-juego/spec.md`, FR-5.
 - [x] T2 (S1 S3, delegada, junto con T1) Cartel en la pantalla de la carrera · a4b0002
 - [x] T3 (inline) Comprobacion con dos navegadores contra el servidor de LAN y contra `wrangler dev` · a4b0002
 - [x] T4 Titulo propio al ganar habiendo explotado, etiquetas cortas de la revancha y botones a lo ancho (pedido del usuario) · 738cc4e
+- [x] T5 Color propio para los botones secundarios de todos los carteles, AC-1310 de 004 (pedido del usuario) · 8fb9e36
 
 ## Log
 ### L1 · 2026-12-27 · Pedido original
@@ -42,3 +43,8 @@ cartel, la revancha dice "Aceptar revancha" o "Esperando…"; la barra conserva 
 475 tests en verde con la suite sola. A la vez que typecheck y build, AC-103 (IA, sin tocar) paso su limite
 de 5 s por 30 ms; sola tarda 3,2 s. En Edge, contra LAN, 7 carreras y 11 partidas del individual de 320 a
 1920 px, en los dos idiomas: una fila, de borde a borde y sin texto cortado.
+
+### L4 · 2026-12-27 · Botones de los carteles
+El boton secundario tenia el color del cartel (`--bg-soft`). Ahora usa `--raised`, que define cada tema.
+476 tests, typecheck y compilacion en verde. Visto en Edge con los dos temas en el final del ajedrez, el
+del ajedrez minado, el aviso al salir y el buscaminas, y en 3 carreras contra el servidor de LAN.

@@ -1,11 +1,20 @@
 import { useT } from '../lang.js';
 import type { PresenceNote } from '../online.js';
 
-/** La pildora junto al nombre del rival que no esta: roja si se fue, ambar si esta sin conexion. */
-export function PresencePill({ note, secondsLeft = null }: { note: PresenceNote; secondsLeft?: number | null }) {
+/** Lo que se dice en una pildora: que el rival no esta o, en la carrera, que alguien esta listo. */
+export type PillNote = PresenceNote | 'race.side.ready';
+
+const TONES: Record<PillNote, string> = {
+  'side.left': 'gone',
+  'side.away': 'away',
+  'race.side.ready': 'ready',
+};
+
+/** La pildora junto a un nombre: roja si se fue, ambar si esta sin conexion, verde si esta listo. */
+export function PresencePill({ note, secondsLeft = null }: { note: PillNote; secondsLeft?: number | null }) {
   const { t } = useT();
   return (
-    <span className={`presence ${note === 'side.left' ? 'gone' : 'away'}`}>
+    <span className={`presence ${TONES[note]}`}>
       {secondsLeft === null ? t(note) : `${t(note)} (${secondsLeft}s)`}
     </span>
   );

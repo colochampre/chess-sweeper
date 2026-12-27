@@ -290,8 +290,9 @@ sitio para mas: un tema es un bloque de variables en `themes.css` y una entrada 
 - **AC-1310** En un cartel, los botones que no son el principal tienen un color propio, distinto del
   fondo del cartel en todos los temas: el final del ajedrez, el del buscaminas y el aviso al salir.
 - **AC-1311** El rival que no esta lleva una pildora junto a su nombre, roja si se fue y ambar si
-  esta sin conexion, en los tres juegos. Se lee (4.5 o mas), se distingue de la pagina (3 o mas) en
-  todos los temas, y no cambia el alto de la tira ni mueve el tablero.
+  esta sin conexion, en los tres juegos. En la carrera, quien esta listo la lleva verde, vos o tu
+  rival. Se lee (4.5 o mas), se distingue de la pagina (3 o mas) en todos los temas, y no cambia el
+  alto de la tira ni mueve el tablero.
 
 De AC-1301 a AC-1307, y de AC-1309 a AC-1311, estan cubiertos en `packages/client/tests/colorTheme.test.ts`;
 donde sale la pildora, en `packages/client/tests/presence.test.ts`. AC-1308, el alto de la tira

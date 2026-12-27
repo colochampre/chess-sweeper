@@ -48,11 +48,13 @@
   --danger: #d4483b;
   --danger-text: #ffb3ad;
   --warn: #d9a441;
-  /* La pildora del rival que no esta: relleno y tinta (AC-1311). */
+  /* Las pildoras junto a un nombre: relleno y tinta (AC-1311). */
   --pill-danger: #e5584a;
   --on-pill-danger: #1f0705;
   --pill-warn: #d9a441;
   --on-pill-warn: #241a05;
+  --pill-ok: #7fa650;
+  --on-pill-ok: #14210a;
   --counter: #ff3b30;
 
   /*
@@ -134,6 +136,8 @@
   --on-pill-danger: #ffffff;
   --pill-warn: #8f5d00;
   --on-pill-warn: #ffffff;
+  --pill-ok: #47681f;
+  --on-pill-ok: #ffffff;
   --counter: #c02418;
 
   --fog: #bdbdbd;

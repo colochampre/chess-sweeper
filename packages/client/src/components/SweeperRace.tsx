@@ -48,10 +48,10 @@ function SideName({
   return (
     <>
       <strong>{t(name)}</strong>
-      {note === 'side.away' || note === 'side.left' ? (
-        <PresencePill note={note} secondsLeft={secondsLeft} />
+      {note === 'race.side.exploded' ? (
+        <span className="note">{t(note)}</span>
       ) : (
-        note !== null && <span className={`note${note === 'race.side.ready' ? ' on' : ''}`}>{t(note)}</span>
+        note !== null && <PresencePill note={note} secondsLeft={secondsLeft} />
       )}
     </>
   );

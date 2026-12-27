@@ -173,4 +173,26 @@ describe('004 AC-1311 la pildora en la carrera', () => {
     expect(html.match(new RegExp(`<span class="presence gone">${say('side.left')}</span>`, 'g'))).toHaveLength(2);
     expect(useGame.getState().online.opponentLeft).toBe(true);
   });
+
+  it('AC-1311: quien esta listo la lleva verde, vos o tu rival, y deja de llevarla al cancelar', () => {
+    const room = createRace('ABC234', 'beginner');
+    takeRaceSeat(room);
+    takeRaceSeat(room);
+    useGame.getState().hostOnline({ game: 'race', level: 'beginner' });
+    socket().onopen?.();
+    socket().receive({ t: 'race-seated', code: 'ABC234', token: 'un-token' });
+    const pills = () => {
+      socket().receive({ t: 'race', race: raceViewFor(room, 'w') });
+      const html = draw(createElement(SweeperRace));
+      return html.match(new RegExp(`<span class="presence ready">${say('race.side.ready')}</span>`, 'g'))?.length ?? 0;
+    };
+    expect(pills()).toBe(0);
+    // Dos veces cada uno: junto al nombre y en la pestana del telefono.
+    for (const color of ['w', 'b'] as const) {
+      setRaceReady(room, color, true);
+      expect(pills(), color).toBe(2);
+      setRaceReady(room, color, false);
+      expect(pills(), color).toBe(0);
+    }
+  });
 });

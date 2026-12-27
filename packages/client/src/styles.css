@@ -1303,7 +1303,8 @@ button.danger:hover:not(:disabled) {
 /* Las columnas son de la lista y no de cada fila: la resaltada va en negrita y es mas ancha. */
 .best-times {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
   column-gap: 0.8rem;
   list-style: none;
   margin: 0 0 0.8rem;

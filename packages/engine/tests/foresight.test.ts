@@ -147,7 +147,8 @@ describe('006 FR-5 dibujar sin esperar', () => {
       expect(view.cells).toBe(ahead);
       expect(view).toMatchObject({ status: 'playing', minesLeft: BIG.mineCount });
     }
-  });
+    // Recorre dos partidas enteras de 99 minas: en un equipo lento roza los 5 s por defecto.
+  }, 20_000);
 
   it('AC-520: una casilla que hay que adivinar espera al servidor', () => {
     const s = openCell(createSweeper(BIG, 5), 200);

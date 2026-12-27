@@ -244,14 +244,23 @@ deja al rival esperando indefinidamente.
   indefinidamente a base de reconectar. La misma regla sirve para los dos casos.
 - **AC-1105** Abandonar antes de que el rival se siente no da la victoria a nadie: el
   asiento queda libre y la sala vuelve a admitir a alguien.
-- **AC-1106** Una partida ya terminada no se puede abandonar otra vez.
+- **AC-1106** Salir de una partida ya terminada no la abandona otra vez: el resultado no cambia y
+  no es un error. Suelta el asiento, y la revancha que hubiera pedido el otro se olvida.
 - **AC-1107** El final por abandono viaja en el mismo evento `end` que cualquier otro final,
   de modo que los dos transportes y el cliente no necesitan un camino aparte.
-- **AC-1108** Al abandonar, el asiento queda libre. Quien se fue no sigue ocupando sitio en
-  una partida que ya cedio, ni le impide volver a entrar por el codigo.
+- **AC-1108** Al irse, el asiento queda libre, este la partida en curso o terminada. Quien se fue
+  no sigue ocupando sitio, ni le impide volver a entrar por el codigo.
 - **AC-1109** Mientras el rival esta ausente, el cliente muestra cuanto le queda antes de
   perder por abandono. Un plazo que corre en silencio obliga a elegir entre esperar sin
   saber cuanto o irse.
+- **AC-1110** Irse se le avisa siempre al que se queda, tambien con la partida terminada: que se
+  fue no puede parecerse a una desconexion.
+- **AC-1111** Junto al nombre del rival se dice si se fue o si esta sin conexion. Antes de que
+  llegue nadie no se dice nada. Si se fue no se ofrece la revancha, hasta que se siente otro.
+
+AC-1106, AC-1108 y AC-1110 estan en `packages/engine/tests/room.test.ts`, y por el cable, con
+AC-1111, en `packages/server/tests/lan.test.ts`. Lo que se ve de AC-1111 esta en
+`packages/client/tests/presence.test.ts`. El Worker se comprueba a mano.
 
 ## FR-12 - La revancha se acuerda
 
@@ -406,11 +415,19 @@ con alguien ausente, el reloj se para y corre la ausencia.
   —mover, ofrecer, apretar el reloj— que hasta ahora no era observable porque no habia reloj
   que apretar. El mensaje suelto de FR-13 sigue existiendo, porque aceptar no es un
   movimiento y ofrecer fuera de turno tambien se permite.
+- **AC-1414** Todo final para el reloj, cobra lo gastado en el turno en curso y se le manda a los
+  dos: tambien las tablas acordadas y la salida voluntaria. Un reloj que sigue corriendo tras el
+  final, o que vuelve a subir al pararse, contradice al que aplica el servidor.
 
 AC-1406 se comprueba a mano, como los de FR-6: el control mas corto son 3 minutos, asi que
 ningun test puede esperar a que caiga una bandera de verdad. El calculo del instante si esta
 cubierto (`flagFallsAt`); lo que necesita una pasada manual es el despertador de cada
 transporte.
+
+AC-1414 esta en `packages/engine/tests/room.test.ts` y, por el cable, en
+`packages/server/tests/lan.test.ts`; que el Worker guarde el final por tiempo, en
+`packages/worker/tests/alarm.test.ts`; que no salga "Reloj en pausa" al terminar, en
+`packages/client/tests/presence.test.ts`.
 
 ### Donde vive
 

@@ -48,11 +48,15 @@ export function useSecondsLeft(deadline: number | null): number | null {
 /** Como esta la conexion de los dos, y cuanto le queda al rival ausente. */
 function RivalStatus() {
   const online = useGame((s) => s.online);
+  const over = useGame((s) => s.view !== null && s.view.status !== 'playing');
   const { t } = useT();
   const secondsLeft = useSecondsLeft(online.opponentDeadline);
   if (!online.connected) return t('hud.reconnecting');
   if (online.opponentConnected) return t('hud.opponentOn');
-  return secondsLeft === null ? t('hud.waiting') : t('hud.waitingSecs', { secs: secondsLeft });
+  if (online.opponentLeft) return t('hud.opponentLeft');
+  if (secondsLeft !== null) return t('hud.waitingSecs', { secs: secondsLeft });
+  // Terminada la partida no se espera a nadie.
+  return t(over ? 'hud.opponentOffline' : 'hud.waiting');
 }
 
 function Turn({ view }: { view: PlayerView }) {

@@ -14,6 +14,7 @@ import {
   forfeitAbsent,
   forfeitTimeout,
   generateRoomCode,
+  hasRivalLeft,
   intentToQuery,
   isProtocolCurrent,
   isRoomError,
@@ -367,12 +368,39 @@ describe('FR-11 abandonar una partida', () => {
     expect(seatOf(back).color).toBe(host.color);
   });
 
-  it('AC-1106: una partida ya terminada no se abandona dos veces', () => {
+  it('AC-1106: salir de una partida terminada suelta el asiento y no toca el resultado', () => {
     const { r, host, guest } = started();
     leaveRoom(r, host.color);
 
-    expect(isRoomError(leaveRoom(r, guest.color))).toBe(true);
+    expect(leaveRoom(r, guest.color)).toEqual({ events: [] });
+    expect(r.seats[guest.color]).toBeUndefined();
+    expect(r.game.status).toBe('abandoned');
     expect(r.game.winner).toBe(guest.color);
+    expect(r.game.endReason).toBe('abandoned');
+  });
+
+  it('AC-1106: irse con la revancha pedida por el otro la olvida', () => {
+    const { r, host, guest } = started();
+    offerDraw(r, host.color);
+    offerDraw(r, guest.color);
+    requestRematch(r, guest.color);
+
+    leaveRoom(r, host.color);
+
+    // Se la habia pedido a alguien que ya no esta.
+    expect(r.seats[guest.color]?.wantsRematch).toBe(false);
+  });
+
+  it('AC-1110: un asiento vacio es que se fue solo con la partida terminada', () => {
+    const waiting = room();
+    const alone = seatOf(takeSeat(waiting));
+    // Todavia no ha llegado nadie, que no es lo mismo.
+    expect(hasRivalLeft(waiting, alone.color)).toBe(false);
+
+    const { r, host, guest } = started();
+    expect(hasRivalLeft(r, guest.color)).toBe(false);
+    leaveRoom(r, host.color);
+    expect(hasRivalLeft(r, guest.color)).toBe(true);
   });
 
   it('AC-1106: una ausencia larga sobre una partida terminada no cambia el resultado', () => {
@@ -815,6 +843,51 @@ describe('FR-14 el reloj en la sala', () => {
 
     expect(forfeitTimeout(r, Date.now() + 999 * 60_000)).toBeNull();
     expect(r.game.status).toBe('playing');
+  });
+});
+
+describe('FR-14 todo final para el reloj', () => {
+  const T0 = 1_000_000;
+
+  /** Reloj sin incremento, corriendo para las blancas desde `T0`. */
+  const running = () => {
+    const r = createRoom(generateRoomCode(), { ...SETTINGS, timeControl: '5+0' as never });
+    const host = seatOf(takeSeat(r));
+    const guest = seatOf(takeSeat(r));
+    r.game.mines.fill(false);
+    playMove(r, 'w', { from: 1, to: 16 }, T0);
+    playMove(r, 'b', { from: 62, to: 47 }, T0);
+    return { r, host, guest };
+  };
+
+  it.each<[string, (r: RoomState) => void]>([
+    [
+      'las tablas acordadas',
+      (r) => {
+        offerDraw(r, 'w', T0 + 1_000);
+        offerDraw(r, 'b', T0 + 10_000);
+      },
+    ],
+    ['la salida voluntaria', (r) => void leaveRoom(r, 'b', T0 + 10_000)],
+  ])('AC-1414: %s paran el reloj y cobran el turno en curso', (_how, end) => {
+    const { r } = running();
+
+    end(r);
+
+    expect(r.game.status).not.toBe('playing');
+    expect(r.clock!.runningSince).toBeNull();
+    // Lo gastado queda cobrado: el reloj no vuelve a subir al pararse.
+    expect(clockMsLeft(r.clock!, 'w', clockRunningFor(r), T0 + 999_000)).toBe(5 * 60_000 - 10_000);
+    expect(clockMsLeft(r.clock!, 'b', clockRunningFor(r), T0 + 999_000)).toBe(5 * 60_000);
+  });
+
+  it('AC-1414: la bandera para el reloj y deja a cero al que se quedo sin tiempo', () => {
+    const { r } = running();
+
+    forfeitTimeout(r, T0 + 6 * 60_000);
+
+    expect(r.clock!.runningSince).toBeNull();
+    expect(r.clock!.left).toEqual({ w: 0, b: 5 * 60_000 });
   });
 });
 

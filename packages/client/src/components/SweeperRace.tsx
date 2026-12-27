@@ -6,6 +6,7 @@ import type { Key } from '../i18n.js';
 import { reveal } from '../reveal.js';
 import { canPeek, canSweep, countdownNumber, phaseNow, raceStatus, readyLabel, sideNote } from '../race.js';
 import { ConfirmLeave } from './ConfirmLeave.js';
+import { PresencePill } from './PresencePill.js';
 import { useSecondsLeft } from './Hud.js';
 import { SweeperBoard, type SweeperBoardProps } from './SweeperBoard.js';
 import { RaceResult } from './RaceResult.js';
@@ -47,11 +48,10 @@ function SideName({
   return (
     <>
       <strong>{t(name)}</strong>
-      {note !== null && (
-        <span className={`note${note === 'race.side.ready' ? ' on' : ''}`}>
-          {t(note)}
-          {secondsLeft !== null && ` (${secondsLeft}s)`}
-        </span>
+      {note === 'side.away' || note === 'side.left' ? (
+        <PresencePill note={note} secondsLeft={secondsLeft} />
+      ) : (
+        note !== null && <span className={`note${note === 'race.side.ready' ? ' on' : ''}`}>{t(note)}</span>
       )}
     </>
   );

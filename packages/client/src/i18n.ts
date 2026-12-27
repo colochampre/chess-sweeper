@@ -101,8 +101,6 @@ const es = {
   'race.unready': 'Cancelar Listo',
   'race.side.ready': 'Listo',
   'race.side.exploded': 'Exploto',
-  'race.side.away': 'Sin conexion',
-  'race.side.left': 'Se fue',
 
   // --- App ---
   'app.caption': 'Clic derecho: poner o quitar una bandera.',
@@ -170,6 +168,8 @@ const es = {
   // --- Mesa ---
   'side.you': 'Vos',
   'side.rival': 'Tu rival',
+  'side.away': 'Sin conexion',
+  'side.left': 'Se fue',
   'table.clockPaused': 'Reloj en pausa',
 
   // --- HUD ---
@@ -178,6 +178,8 @@ const es = {
   'hud.opponentOn': 'Rival conectado',
   'hud.waiting': 'Esperando al rival…',
   'hud.waitingSecs': 'Esperando al rival… {secs}s',
+  'hud.opponentLeft': 'Tu rival se fue',
+  'hud.opponentOffline': 'Tu rival esta sin conexion',
   'hud.minesAlt': 'minas',
   'hud.minesTitle': 'Minas sin detonar',
   'hud.move': 'Jugada',
@@ -356,8 +358,6 @@ const en: Record<Key, string> = {
   'race.unready': 'Cancel Ready',
   'race.side.ready': 'Ready',
   'race.side.exploded': 'Blown up',
-  'race.side.away': 'Disconnected',
-  'race.side.left': 'Left',
 
   'app.caption': 'Right click: place or remove a flag.',
   'app.captionTouch': 'Hold: place or remove a flag.',
@@ -420,6 +420,8 @@ const en: Record<Key, string> = {
 
   'side.you': 'You',
   'side.rival': 'Your opponent',
+  'side.away': 'Disconnected',
+  'side.left': 'Left',
   'table.clockPaused': 'Clock paused',
 
   'hud.room': 'Room',
@@ -427,6 +429,8 @@ const en: Record<Key, string> = {
   'hud.opponentOn': 'Opponent connected',
   'hud.waiting': 'Waiting for the opponent…',
   'hud.waitingSecs': 'Waiting for the opponent… {secs}s',
+  'hud.opponentLeft': 'Your opponent left',
+  'hud.opponentOffline': 'Your opponent is offline',
   'hud.minesAlt': 'mines',
   'hud.minesTitle': 'Undetonated mines',
   'hud.move': 'Move',

@@ -5,12 +5,13 @@ import { useGame } from '../store.js';
 import { useT } from '../lang.js';
 import type { Key } from '../i18n.js';
 import { Segments } from './SevenSegment.js';
-import { clockRemaining, formatClock, type ClockView } from '../online.js';
+import { clockRemaining, formatClock, rivalPresence, type ClockView, type PresenceNote } from '../online.js';
 import { playerStrip } from '../players.js';
 import { Board } from './Board.js';
 import { GameOver } from './GameOver.js';
 import { ConfirmLeave } from './ConfirmLeave.js';
 import { Promotion } from './Promotion.js';
+import { PresencePill } from './PresencePill.js';
 import { COLOR_NAME } from './Hud.js';
 
 /** Un lado de la mesa. Ni store ni partida: lo que se dibuja y nada mas. */
@@ -24,16 +25,19 @@ export interface SideModel {
   /** Milisegundos a mostrar, o `null` si la sala se juega sin reloj. */
   clockMs: number | null;
   ticking: boolean;
+  /** El rival que no esta. Sin segundos: la tira es estrecha y ya los cuenta el riel. */
+  presence?: PresenceNote;
   /** Un aviso junto al reloj. Va dentro de la tira para que aparecer no mueva el tablero. */
   note?: Key;
 }
 
-function Side({ color, label, taken, advantage, clockMs, ticking, note }: SideModel) {
+function Side({ color, label, taken, advantage, clockMs, ticking, presence, note }: SideModel) {
   const { t } = useT();
   return (
     <div className="side-bar">
       <span className={`dot ${color}`} />
       <span className="who">{t(label)}</span>
+      {presence !== undefined && <PresencePill note={presence} />}
       <div className="graveyard">
         {taken.map((type, i) => (
           <img key={`${type}${i}`} src={pieceSrc(type, color === 'w' ? 'b' : 'w')} alt={t(`piece.${type}`)} />
@@ -142,7 +146,18 @@ export function Table() {
   const top: Color = bottom === 'w' ? 'b' : 'w';
   const name = (c: Color): Key =>
     s.mode === 'hotseat' || c !== s.humanColor ? COLOR_NAME[c] : 'side.you';
+  const presence =
+    s.mode === 'online'
+      ? rivalPresence({
+          connected: s.online.connected,
+          opponentConnected: s.online.opponentConnected,
+          opponentLeft: s.online.opponentLeft,
+          deadline: s.online.opponentDeadline,
+          over: view.status !== 'playing',
+        })
+      : null;
   const side = (color: Color): SideModel => ({
+    presence: color !== s.humanColor && presence !== null ? presence : undefined,
     color,
     label: name(color),
     ...playerStrip(view.captured, color),
@@ -155,7 +170,11 @@ export function Table() {
       top={side(top)}
       bottom={{
         ...side(bottom),
-        note: clock !== null && clock.running === null ? 'table.clockPaused' : undefined,
+        // Terminada la partida el reloj no esta en pausa: se acabo.
+        note:
+          view.status === 'playing' && clock !== null && clock.running === null
+            ? 'table.clockPaused'
+            : undefined,
       }}
     >
       <Board />

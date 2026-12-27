@@ -561,7 +561,13 @@ button.danger:hover:not(:disabled) {
 .side-bar .graveyard img {
   flex: none;
 }
+/* Con la pildora del rival al lado y el tablero girado, en 320 px el aviso cede y se recorta. */
 .side-bar .side-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-left: auto;
   font-size: 0.78rem;
   color: var(--muted);
@@ -572,6 +578,23 @@ button.danger:hover:not(:disabled) {
 .side-bar .who {
   font-weight: 700;
   font-size: 0.9rem;
+}
+/* El rival que no esta (AC-1311). Mas baja que una linea de texto: no agranda la tira ni el nombre. */
+.presence {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.presence.gone {
+  background: var(--pill-danger);
+  color: var(--on-pill-danger);
+}
+.presence.away {
+  background: var(--pill-warn);
+  color: var(--on-pill-warn);
 }
 .side-bar .advantage {
   font-weight: 700;

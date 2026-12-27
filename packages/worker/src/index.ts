@@ -59,6 +59,7 @@ import {
   drawMovesLeft,
   flagFallsAt,
   forfeitTimeout,
+  hasRivalLeft,
   offerDraw,
   requestRematch,
   resumeRaceSeat,
@@ -436,6 +437,7 @@ export class Room implements DurableObject {
       this.send(color, {
         t: 'opponent',
         connected: this.room.seats[rival]?.connected === true,
+        ...(hasRivalLeft(this.room, color) ? { left: true } : {}),
         ...(msLeft === null ? {} : { msLeft }),
       });
     }
@@ -622,8 +624,11 @@ export class Room implements DurableObject {
         // Con una sola oferta no termina nada: se avisa a los dos y se espera respuesta.
         // Acordadas, solo va el final: mandar ademas el acuerdo en blanco se leeria como un
         // rechazo justo antes de las tablas, y el boton ya desaparece con la partida.
-        if (offered.agreed) this.broadcastEvents(offered.events);
-        else this.broadcastDrawState();
+        if (offered.agreed) {
+          this.broadcastEvents(offered.events);
+          // Y el reloj parado: sin el, el cliente sigue descontando (AC-1414).
+          this.broadcastClock();
+        } else this.broadcastDrawState();
         await this.save();
         return;
       }
@@ -672,7 +677,12 @@ export class Room implements DurableObject {
         // Irse a proposito cuesta la partida; el cierre del socket por si solo no.
         const result = leaveRoom(this.room, color);
         if (!isRoomError(result)) {
+          // El asiento que deja libre ya no resuelve a ningun socket: esto solo le llega al otro.
           this.broadcastEvents(result.events);
+          // A quien se queda se le dice siempre, tambien con la partida terminada (AC-1110).
+          this.broadcastPresence();
+          this.broadcastRematchState();
+          this.broadcastClock();
           await this.save();
         }
         return ws.close(1000, 'Salida voluntaria');
@@ -726,6 +736,9 @@ export class Room implements DurableObject {
     if (this.room === null) return;
     if (!markDisconnected(this.room, attachment.color, attachment.session)) return;
     this.broadcastPresence();
+    // La ausencia olvida su peticion de revancha: sin decirlo, al otro le seguiria constando
+    // que se la pide.
+    if (this.room.game.status !== 'playing') this.broadcastRematchState();
     // La ausencia para el reloj (AC-1408). `save` reprograma la alarma, que con el reloj
     // parado ya no tiene bandera que cobrar.
     this.broadcastClock();
@@ -757,10 +770,15 @@ export class Room implements DurableObject {
       if (out !== null) {
         this.broadcastEvents(out.events);
         this.broadcastClock();
+        // Sin guardarlo, al dormirse la sala la partida volveria a estar en curso (AC-1414).
+        await this.save();
+        return;
       }
       const abandoned = forfeitAbsent(this.room);
       if (abandoned) {
         this.broadcastEvents(abandoned.events);
+        // El plazo ya no corre: sin esto el cliente se queda con la cuenta en cero.
+        this.broadcastPresence();
         await this.save();
         return;
       }

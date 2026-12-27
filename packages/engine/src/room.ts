@@ -19,7 +19,7 @@ import {
   type RoomSettings,
   type ServerMessage,
 } from './protocol.js';
-import type { Color, GameEvent, GameState, Move, PlayerView } from './types.js';
+import type { Color, EndReason, GameEvent, GameState, GameStatus, Move, PlayerView } from './types.js';
 import {
   chargeMove,
   createClock,
@@ -346,15 +346,7 @@ export function offerDraw(
   // diciendo "esperando" sobre una partida que ya termino.
   seat.offersDraw = false;
   rival.offersDraw = false;
-  room.game.status = 'draw';
-  room.game.winner = null;
-  room.game.endReason = 'agreed-draw';
-  // Mismo evento `end` que cualquier otro final: los transportes y el cliente no necesitan
-  // un camino aparte para este caso.
-  return {
-    agreed: true,
-    events: [{ type: 'end', status: 'draw', winner: null, reason: 'agreed-draw' }],
-  };
+  return { agreed: true, events: endGame(room, 'draw', null, 'agreed-draw', now) };
 }
 
 /**
@@ -434,21 +426,35 @@ export function markDisconnected(
   return true;
 }
 
-/** Termina la partida dando la victoria al rival de `loser`. */
-function endByAbandon(room: RoomState, loser: Color, now: number): GameEvent[] {
-  const winner = opponentOf(loser);
-  room.game.status = 'abandoned';
+/**
+ * Por aqui pasa todo final que decide la sala y no el tablero. El reloj se para ANTES de cambiar
+ * el estado: despues `clockRunningFor` ya no dice de quien era el turno, lo gastado quedaria sin
+ * cobrar y el reloj volveria a subir (AC-1414).
+ */
+function endGame(
+  room: RoomState,
+  status: GameStatus,
+  winner: Color | null,
+  reason: EndReason,
+  now: number,
+): GameEvent[] {
+  if (room.clock !== null) pauseClock(room.clock, clockRunningFor(room), now);
+  room.game.status = status;
   room.game.winner = winner;
-  room.game.endReason = 'abandoned';
+  room.game.endReason = reason;
   room.lastActivity = now;
-  // Mismo evento que cualquier otro final: los transportes y el cliente no necesitan un
-  // camino aparte para este caso.
-  return [{ type: 'end', status: 'abandoned', winner, reason: 'abandoned' }];
+  // Mismo evento `end` que cualquier otro final (AC-1107): los transportes y el cliente no
+  // necesitan un camino aparte.
+  return [{ type: 'end', status, winner, reason }];
 }
 
+/** Termina la partida dando la victoria al rival de `loser`. */
+const endByAbandon = (room: RoomState, loser: Color, now: number): GameEvent[] =>
+  endGame(room, 'abandoned', opponentOf(loser), 'abandoned', now);
+
 /**
- * Salida voluntaria. Con el rival sentado cuesta la partida; si todavia no ha llegado
- * nadie no hay nada que ceder y el asiento simplemente queda libre.
+ * Salida voluntaria. En mitad de la partida y con el rival sentado, la cuesta; si todavia no ha
+ * llegado nadie, o ya termino, no hay nada que ceder. En todos los casos el asiento queda libre.
  */
 export function leaveRoom(
   room: RoomState,
@@ -456,15 +462,24 @@ export function leaveRoom(
   now = Date.now(),
 ): { events: GameEvent[] } | RoomError {
   if (!room.seats[color]) return { error: 'No estas sentado en esta sala', code: 'not-seated' };
-  if (room.game.status !== 'playing') return { error: 'La partida ya ha terminado', code: 'game-over' };
 
-  const events = room.seats[opponentOf(color)] ? endByAbandon(room, color, now) : [];
-  // En los dos casos el asiento queda libre: quien se va deja de ocupar sitio. Si no lo
-  // soltara, no podria ni volver a entrar por el codigo de su propia sala.
+  const rival = room.seats[opponentOf(color)];
+  const events = rival && room.game.status === 'playing' ? endByAbandon(room, color, now) : [];
+  // Quien se va deja de ocupar sitio. Si no soltara el asiento, no podria ni volver a entrar por
+  // el codigo de su propia sala, y al rival solo le pareceria una desconexion.
   delete room.seats[color];
+  // La revancha se la habian pedido a alguien que ya no esta.
+  if (rival) rival.wantsRematch = false;
   room.lastActivity = now;
   return { events };
 }
+
+/**
+ * Si el rival de `color` se fue. Solo se sabe con la partida terminada: antes, un asiento vacio es
+ * que todavia no ha llegado nadie.
+ */
+export const hasRivalLeft = (room: RoomState, color: Color): boolean =>
+  room.game.status !== 'playing' && !room.seats[opponentOf(color)];
 
 /**
  * Da por abandonada la partida de quien lleve ausente mas de `ABSENCE_FORFEIT_MS`. La
@@ -497,21 +512,16 @@ export function forfeitTimeout(
   if (flagged === null) return null;
 
   const rival = opponentOf(flagged);
-  room.clock.left[flagged] = 0;
-  room.clock.runningSince = null;
   // Ganar por tiempo exige poder ganar tambien sobre el tablero. Con el rey solo no se da
   // mate ni con todo el tiempo del mundo, asi que son tablas (AC-1407). Aqui el caso no es
   // una rareza de reglamento: el material lo borran las explosiones.
   const winner = canDeliverMate(room.game, rival) ? rival : null;
-  room.game.status = winner === null ? 'draw' : 'timeout';
-  room.game.winner = winner;
-  room.game.endReason = winner === null ? 'insufficient-material' : 'timeout';
-  room.lastActivity = now;
-  // Mismo evento `end` que cualquier otro final (AC-1107).
+  // Cobrar el turno deja al que se quedo sin tiempo justo en cero: el reloj no baja de ahi.
   return {
-    events: [
-      { type: 'end', status: room.game.status, winner, reason: room.game.endReason },
-    ],
+    events:
+      winner === null
+        ? endGame(room, 'draw', null, 'insufficient-material', now)
+        : endGame(room, 'timeout', winner, 'timeout', now),
   };
 }
 

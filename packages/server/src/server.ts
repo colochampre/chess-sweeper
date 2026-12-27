@@ -52,6 +52,7 @@ import {
   drawMovesLeft,
   flagFallsAt,
   forfeitTimeout,
+  hasRivalLeft,
   offerDraw,
   requestRematch,
   resumeRaceSeat,
@@ -171,6 +172,7 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
       send(socket, {
         t: 'opponent',
         connected: room.seats[rival]?.connected === true,
+        ...(hasRivalLeft(room, color) ? { left: true } : {}),
         ...(msLeft === null ? {} : { msLeft }),
       });
     }
@@ -489,6 +491,8 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
           // Acordadas: solo el final. Mandar ademas el acuerdo en blanco se leeria como un
           // rechazo justo antes de las tablas, y el boton ya desaparece con la partida.
           broadcastEvents(room, offered.events);
+          // Y el reloj parado: sin el, el cliente sigue descontando (AC-1414).
+          clockChanged(room);
           return;
         }
         case 'draw-decline': {
@@ -524,7 +528,16 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         case 'leave': {
           // Irse a proposito cuesta la partida; el cierre del socket por si solo no.
           const result = leaveRoom(room, color);
-          if (!isRoomError(result)) broadcastEvents(room, result.events);
+          if (!isRoomError(result)) {
+            // Fuera antes de avisar: el asiento que deja libre ya no es suyo.
+            const roomMembers = members.get(room.code);
+            if (roomMembers?.get(color) === socket) roomMembers.delete(color);
+            broadcastEvents(room, result.events);
+            // A quien se queda se le dice siempre, tambien con la partida terminada (AC-1110).
+            broadcastPresence(room);
+            broadcastRematchState(room);
+            clockChanged(room);
+          }
           return socket.close(1000, 'Salida voluntaria');
         }
         default:
@@ -543,6 +556,9 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
         // Solo cuenta si esta conexion no habia sido ya reemplazada por otra.
         if (markDisconnected(current.room, current.color, current.session)) {
           broadcastPresence(current.room);
+          // La ausencia olvida su peticion de revancha: sin decirlo, al otro le seguiria
+          // constando que se la pide.
+          if (current.room.game.status !== 'playing') broadcastRematchState(current.room);
           // La ausencia para el reloj (AC-1408): hay que contarlo y desprogramar la bandera,
           // porque con el reloj parado ya no cae.
           clockChanged(current.room);
@@ -581,6 +597,8 @@ export async function startServer(options: ServerOptions = {}): Promise<RunningS
       const abandoned = forfeitAbsent(room);
       if (abandoned) {
         broadcastEvents(room, abandoned.events);
+        // El plazo ya no corre: sin esto el cliente se queda con la cuenta en cero.
+        broadcastPresence(room);
         clockChanged(room);
       }
       if (isStale(room)) {

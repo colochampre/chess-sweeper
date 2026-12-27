@@ -150,6 +150,20 @@ describe('004 FR-12 los colores de cada tema', () => {
     }
   });
 
+  it('AC-1311: las pildoras del rival se leen y se ven sobre la pagina', () => {
+    for (const { value } of COLOR_THEMES) {
+      const c = themeTokens(value);
+      for (const tone of ['danger', 'warn']) {
+        const fill = `--pill-${tone}`;
+        expect(contrast(c[`--on-pill-${tone}`], c[fill]), `${value}: tinta sobre ${fill}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c[fill], c['--bg']), `${value}: ${fill} sobre la pagina`).toBeGreaterThanOrEqual(3);
+      }
+    }
+    const styles = read('../src/styles.css');
+    expect(styles).toMatch(/\.presence\.gone \{[^}]*background: var\(--pill-danger\);/);
+    expect(styles).toMatch(/\.presence\.away \{[^}]*background: var\(--pill-warn\);/);
+  });
+
   it('AC-1310: en los carteles, los botones secundarios se distinguen del fondo y se leen', () => {
     for (const { value } of COLOR_THEMES) {
       const c = themeTokens(value);

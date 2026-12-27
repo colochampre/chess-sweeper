@@ -14,6 +14,8 @@ export function GameOver() {
   // En online el rival es una persona. Llamarlo "la maquina" solo tiene sentido contra el bot.
   const defeatKey: Key = s.mode === 'bot' ? 'over.lostBot' : 'over.lostOnline';
 
+  // Con el rival fuera no hay con quien acordar la revancha; vuelve si se sienta otro (AC-1111).
+  const rivalGone = s.mode === 'online' && s.online.opponentLeft;
   // La revancha se acuerda entre dos: el boton dice en que punto esta el acuerdo, porque un
   // boton que no responde no se distingue de uno roto.
   const rematchPending = s.mode === 'online' && s.online.rematchMine;
@@ -40,9 +42,11 @@ export function GameOver() {
                 : t('over.winner', { color: t(COLOR_LOWER[view.winner]) })}
         </p>
         <div className="row">
-          <button className="primary" onClick={() => s.restart()} disabled={rematchPending}>
-            {t(rematchLabel)}
-          </button>
+          {!rivalGone && (
+            <button className="primary" onClick={() => s.restart()} disabled={rematchPending}>
+              {t(rematchLabel)}
+            </button>
+          )}
           {s.mode !== 'online' && s.game !== 'chess' && (
             <button onClick={() => s.restart(undefined, s.seed)}>{t('over.sameSeed')}</button>
           )}

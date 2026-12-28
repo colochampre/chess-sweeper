@@ -589,12 +589,12 @@ button.danger:hover:not(:disabled) {
   line-height: 1.5;
   white-space: nowrap;
 }
-.presence.gone,
-.presence.exploded {
+.presence.gone {
   background: var(--pill-danger);
   color: var(--on-pill-danger);
 }
-.presence.away {
+.presence.away,
+.presence.exploded {
   background: var(--pill-warn);
   color: var(--on-pill-warn);
 }

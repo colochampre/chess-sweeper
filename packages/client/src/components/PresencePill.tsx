@@ -11,7 +11,10 @@ const TONES: Record<PillNote, string> = {
   'race.side.exploded': 'exploded',
 };
 
-/** La pildora junto a un nombre: roja si se fue o exploto, ambar si esta sin conexion, verde si esta listo. */
+/**
+ * La pildora junto a un nombre. Verde, todo en orden; ambar, en problemas pero todavia puede ganar;
+ * roja, ya no (AC-1311 de 004).
+ */
 export function PresencePill({ note, secondsLeft = null }: { note: PillNote; secondsLeft?: number | null }) {
   const { t } = useT();
   return (

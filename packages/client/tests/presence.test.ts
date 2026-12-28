@@ -196,7 +196,7 @@ describe('004 AC-1311 la pildora en la carrera', () => {
     }
   });
 
-  it.each(['w', 'b'] as const)('AC-1311: si explota %s con la carrera en juego la lleva roja, junto al nombre y en la pestana', (color) => {
+  it.each(['w', 'b'] as const)('AC-1311: si explota %s con la carrera en juego la lleva ambar, junto al nombre y en la pestana', (color) => {
     const start = Date.now() - 60_000;
     const room = createRace('ABC234', 'beginner', start);
     takeRaceSeat(room, start);

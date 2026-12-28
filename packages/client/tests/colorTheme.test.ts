@@ -162,8 +162,8 @@ describe('004 FR-12 los colores de cada tema', () => {
       }
     }
     const styles = read('../src/styles.css');
-    expect(styles).toMatch(/\.presence\.gone,\s*\.presence\.exploded \{[^}]*background: var\(--pill-danger\);/);
-    expect(styles).toMatch(/\.presence\.away \{[^}]*background: var\(--pill-warn\);/);
+    expect(styles).toMatch(/\.presence\.gone \{[^}]*background: var\(--pill-danger\);/);
+    expect(styles).toMatch(/\.presence\.away,\s*\.presence\.exploded \{[^}]*background: var\(--pill-warn\);/);
     expect(styles).toMatch(/\.presence\.ready \{[^}]*background: var\(--pill-ok\);/);
   });
 

@@ -1,27 +1,30 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useT } from '../lang.js';
-import type { Key } from '../i18n.js';
+import type { Key, Text } from '../i18n.js';
 
 export interface PickerOption<T extends string> {
   value: T;
-  title: Key;
+  /** `Text` si lleva parametros. */
+  title: Key | Text;
   hint?: Key;
-  icon: ReactNode;
+  icon?: ReactNode;
+  /** Segunda linea ya pintada, para lo que no es un texto. */
+  detail?: ReactNode;
 }
 
 export interface PickerProps<T extends string> {
   options: readonly PickerOption<T>[];
   value: T;
   onPick: (value: T) => void;
-  /** El nombre accesible del boton, que solo ensena un icono. */
+  /** El nombre accesible del boton, que no ensena texto. */
   label: string;
   className: string;
 }
 
 /**
- * Un boton con el icono de lo elegido que despliega las demas opciones: el juego y el tema. El
- * patron es el de un menu de opciones excluyentes: flechas para moverse, Escape para cerrar y el
- * foco de vuelta en el boton.
+ * Un boton que despliega opciones excluyentes: el juego y el tema, con el icono de lo elegido, y el
+ * nivel en el cartel del buscaminas, solo con la flecha. Como en cualquier menu de este tipo:
+ * flechas para moverse, Escape para cerrar y el foco de vuelta en el boton.
  */
 export function Picker<T extends string>({ options, value, onPick, label, className }: PickerProps<T>) {
   const { t } = useT();
@@ -99,6 +102,7 @@ export function Picker<T extends string>({ options, value, onPick, label, classN
             <span>
               <strong>{t(o.title)}</strong>
               {o.hint !== undefined && <small>{t(o.hint)}</small>}
+              {o.detail}
             </span>
           </button>
         ))}

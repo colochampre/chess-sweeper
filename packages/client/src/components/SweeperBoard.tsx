@@ -7,7 +7,8 @@ import { SevenSegment } from './SevenSegment.js';
 
 type Mood = 'smile' | 'worried' | 'cool' | 'dead';
 
-function Face({ mood }: { mood: Mood }) {
+/** `laugh` y `hurt` son solo las del cartel: el boton del tablero no las pone. */
+export function Face({ mood }: { mood: Mood | 'laugh' | 'hurt' }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <circle cx="16" cy="16" r="13" fill="#ffd93b" stroke="#111" strokeWidth="1.8" />
@@ -18,17 +19,31 @@ function Face({ mood }: { mood: Mood }) {
           <path d="M4 11.5h24" stroke="#111" strokeWidth="1.8" />
           <path d="M7.5 11.5h7.5c0 4-1.4 5.5-3.7 5.5s-3.8-1.5-3.8-5.5zM17 11.5h7.5c0 4-1.4 5.5-3.7 5.5S17 15.5 17 11.5z" fill="#111" />
         </>
+      ) : mood === 'laugh' ? (
+        <path d="M8.5 13.5q3-4.5 6 0M17.5 13.5q3-4.5 6 0" fill="none" stroke="#111" strokeWidth="1.9" strokeLinecap="round" />
+      ) : mood === 'hurt' ? (
+        <>
+          <path d="M7.3 6.8h17.4l2.7 4.2H4.6z" fill="#fff" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M19 6.8l-3 4.2" stroke="#111" strokeWidth="1" />
+          <path d="M8.5 15l5-2M23.5 15l-5-2" stroke="#111" strokeWidth="1.6" strokeLinecap="round" />
+          <g fill="#111">
+            <circle cx="11.5" cy="17" r="1.8" />
+            <circle cx="20.5" cy="17" r="1.8" />
+          </g>
+        </>
       ) : (
         <g fill="#111">
           <circle cx="11.5" cy="12.5" r="1.9" />
           <circle cx="20.5" cy="12.5" r="1.9" />
         </g>
       )}
-      {mood === 'worried' ? (
+      {mood === 'laugh' ? (
+        <path d="M8 17.5h16a8 8 0 0 1-16 0z" fill="#111" />
+      ) : mood === 'worried' ? (
         <circle cx="16" cy="21.5" r="2.8" fill="none" stroke="#111" strokeWidth="1.9" />
       ) : (
         <path
-          d={mood === 'dead' ? 'M10.5 23.5q5.5-5 11 0' : 'M9.5 19.5q6.5 6.5 13 0'}
+          d={mood === 'dead' || mood === 'hurt' ? 'M10.5 23.5q5.5-5 11 0' : 'M9.5 19.5q6.5 6.5 13 0'}
           fill="none"
           stroke="#111"
           strokeWidth="1.9"
@@ -298,11 +313,18 @@ export function SweeperBoard({ view, onPlay, onRestart, seconds }: SweeperBoardP
 }
 
 /** La columna del tablero en el menu y en la espera. Lo que va debajo mide lo que el tablero. */
-export function SweeperStage({ children, ...board }: SweeperBoardProps & { children?: ReactNode }) {
+export function SweeperStage({
+  children,
+  overlay,
+  ...board
+}: SweeperBoardProps & { children?: ReactNode; overlay?: ReactNode }) {
   return (
     <div className="stage sweeper-stage">
       <div className="sweeper-table">
-        <SweeperBoard {...board} />
+        <div className="sweeper-play">
+          <SweeperBoard {...board} />
+          {overlay}
+        </div>
         <div className="stage-foot">{children}</div>
       </div>
     </div>

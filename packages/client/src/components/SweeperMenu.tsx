@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { SWEEPER_LEVELS, isSweeperOver, sweeperSize, sweeperView } from '@cm/engine';
 import { useGame } from '../store.js';
 import { elapsedSeconds, useSweeper } from '../sweeperStore.js';
+import { formatScore } from '../sweeperRecords.js';
 import { useT } from '../lang.js';
 import { loadSeat } from '../online.js';
 import { SweeperStage } from './SweeperBoard.js';
+import { SweeperResult } from './SweeperResult.js';
 import { JoinRow, ResumePanel } from './MenuParts.js';
+import { BoardSize } from './BoardSize.js';
 import { Rail } from './Rail.js';
 
 /** Late mientras corre el cronometro, y solo entonces. */
@@ -29,7 +32,8 @@ function useSeconds(): number {
 export function SweeperMenu() {
   const { t } = useT();
   const { matchOnline, hostOnline, error, soundOn, setSoundOn } = useGame();
-  const { level, setLevel, restart, play, board } = useSweeper();
+  const { level, setLevel, restart, play, board, startedAt, endedAt, result, closeResult } =
+    useSweeper();
   const seconds = useSeconds();
   const savedSeat = loadSeat();
   const race = (): void => matchOnline({ game: 'race', level });
@@ -39,7 +43,23 @@ export function SweeperMenu() {
 
   return (
     <div className="app-body">
-      <SweeperStage view={sweeperView(board)} onPlay={play} onRestart={restart} seconds={seconds}>
+      <SweeperStage
+        view={sweeperView(board)}
+        onPlay={play}
+        onRestart={restart}
+        seconds={seconds}
+        overlay={
+          result && (
+            <SweeperResult
+              result={result}
+              level={level}
+              onClose={closeResult}
+              onNewGame={restart}
+              onPickLevel={setLevel}
+            />
+          )
+        }
+      >
         <div className="narrow-only dock">
           {error && <div className="panel error">{t(error)}</div>}
           {savedSeat ? (
@@ -53,7 +73,10 @@ export function SweeperMenu() {
         <p className="stage-caption" role="status">
           {isSweeperOver(board) ? (
             <strong>
-              {board.status === 'won' ? t('sweeper.won', { secs: seconds }) : t('sweeper.lost')}
+              {board.status === 'won'
+                ? // El mismo tiempo que el cartel, no el del reloj de segundos enteros.
+                  t('sweeper.won', { secs: formatScore((endedAt ?? 0) - (startedAt ?? 0)) })
+                : t('sweeper.lost')}
             </strong>
           ) : (
             <>
@@ -82,9 +105,7 @@ export function SweeperMenu() {
                   onClick={() => setLevel(value)}
                 >
                   <strong>{t('sweeper.mines', { count: size.mineCount })}</strong>
-                  <small className={`board-size${size.files > size.ranks ? ' wide' : ''}`}>
-                    <span>{size.ranks}</span>x<span>{size.files}</span>
-                  </small>
+                  <BoardSize size={size} />
                 </button>
               );
             })}

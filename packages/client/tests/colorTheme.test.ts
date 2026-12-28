@@ -163,8 +163,30 @@ describe('004 FR-12 los colores de cada tema', () => {
     }
     const styles = read('../src/styles.css');
     expect(styles).toMatch(/\.presence\.gone \{[^}]*background: var\(--pill-danger\);/);
-    expect(styles).toMatch(/\.presence\.away \{[^}]*background: var\(--pill-warn\);/);
+    expect(styles).toMatch(/\.presence\.away,\s*\.presence\.exploded \{[^}]*background: var\(--pill-warn\);/);
     expect(styles).toMatch(/\.presence\.ready \{[^}]*background: var\(--pill-ok\);/);
+  });
+
+  it('AC-1312: el boton de salir se lee y se ve sobre la barra, y al pasar el raton cambia', () => {
+    for (const { value } of COLOR_THEMES) {
+      const c = themeTokens(value);
+      for (const fill of ['--exit', '--exit-hover']) {
+        expect(contrast(c['--on-exit'], c[fill]), `${value}: tinta sobre ${fill}`).toBeGreaterThanOrEqual(4.5);
+      }
+      // La barra es `--bg-soft`, y `--selected` cuando se gana.
+      for (const under of ['--bg-soft', '--selected']) {
+        expect(contrast(c['--exit-line'], c[under]), `${value}: borde sobre ${under}`).toBeGreaterThanOrEqual(3);
+        expect(c['--exit'], `${value}: relleno sobre ${under}`).not.toBe(c[under]);
+      }
+      expect(c['--exit-hover'], value).not.toBe(c['--exit']);
+    }
+    const styles = read('../src/styles.css');
+    const rest = /\.race-bar \.race-menu \{([^}]*)\}/.exec(styles)?.[1];
+    expect(rest).toContain('background: var(--exit);');
+    expect(rest).toContain('border-color: var(--exit-line);');
+    expect(rest).toContain('color: var(--on-exit);');
+    // Con la misma fuerza que `button:hover:not(:disabled)` no le ganaria.
+    expect(styles).toMatch(/\.race-bar \.race-menu:hover:not\(:disabled\) \{[^}]*background: var\(--exit-hover\);/);
   });
 
   it('AC-1310: en los carteles, los botones secundarios se distinguen del fondo y se leen', () => {

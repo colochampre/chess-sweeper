@@ -205,6 +205,98 @@ describe('006 FR-5 carrera', () => {
     expect(room.clearedMs).toBeUndefined();
   });
 
+  const wins = (room: RaceRoom) => {
+    const view = raceViewFor(room, 'w', GO);
+    return { w: view.you.wins, b: view.rival?.wins };
+  };
+  const rematch = (room: RaceRoom): void => {
+    // Pedida a las T0: su cuenta termina en GO, que es cuando juega `clear`.
+    setRaceReady(room, 'w', true, T0);
+    setRaceReady(room, 'b', true, T0);
+  };
+
+  it.each<[string, (room: RaceRoom) => void]>([
+    ['limpiando', (room) => clear(room, 'w')],
+    [
+      'por porcentaje',
+      (room) => {
+        explodeWith(room, 'w', 30);
+        explodeWith(room, 'b', 20);
+      },
+    ],
+    ['porque el rival se va', (room) => leaveRace(room, 'b', GO)],
+    [
+      'porque se agota la ausencia del rival',
+      (room) => {
+        markRaceDisconnected(room, 'b', room.seats.b!.session, GO);
+        forfeitAbsentRace(room, GO + ABSENCE_FORFEIT_MS);
+      },
+    ],
+  ])('AC-525: ganar %s suma una victoria', (_how, end) => {
+    const room = started();
+    expect(wins(room)).toEqual({ w: 0, b: 0 });
+    end(room);
+    expect(wins(room)).toEqual({ w: 1, b: 0 });
+  });
+
+  it('AC-525: el empate no suma', () => {
+    const room = started();
+    explodeWith(room, 'w', 20);
+    explodeWith(room, 'b', 20);
+    expect(wins(room)).toEqual({ w: 0, b: 0 });
+  });
+
+  it('AC-525: la revancha conserva el marcador y lo va sumando', () => {
+    const room = started();
+    clear(room, 'w');
+    rematch(room);
+    expect(wins(room)).toEqual({ w: 1, b: 0 });
+    clear(room, 'b');
+    rematch(room);
+    clear(room, 'w');
+    expect(wins(room)).toEqual({ w: 2, b: 1 });
+  });
+
+  it('AC-525: caerse y volver no toca el marcador', () => {
+    const room = started();
+    clear(room, 'w');
+    markRaceDisconnected(room, 'w', room.seats.w!.session, GO);
+    markRaceDisconnected(room, 'b', room.seats.b!.session, GO);
+    resumeRaceSeat(room, room.seats.w!.token, GO);
+    resumeRaceSeat(room, room.seats.b!.token, GO);
+    expect(wins(room)).toEqual({ w: 1, b: 0 });
+  });
+
+  it('AC-525: si el rival se va, el marcador sigue a la vista hasta que llega otro, y empieza de cero', () => {
+    const room = started();
+    clear(room, 'w');
+    rematch(room);
+    clear(room, 'b');
+    leaveRace(room, 'b', GO);
+    expect(wins(room)).toEqual({ w: 1, b: 1 });
+    sit(room);
+    expect(wins(room)).toEqual({ w: 0, b: 0 });
+  });
+
+  it('AC-525: un rival que llega tras irse otro en la espera tambien empieza de cero', () => {
+    const room = started();
+    clear(room, 'w');
+    rematch(room);
+    leaveRace(room, 'b', GO);
+    sit(room);
+    expect(wins(room)).toEqual({ w: 0, b: 0 });
+  });
+
+  it('AC-525: una sala guardada antes del marcador empieza en cero y cuenta', () => {
+    const room = started();
+    const saved = JSON.parse(JSON.stringify(room)) as RaceRoom;
+    delete saved.seats.w!.wins;
+    delete saved.seats.b!.wins;
+    expect(wins(saved)).toEqual({ w: 0, b: 0 });
+    clear(saved, 'w');
+    expect(wins(saved)).toEqual({ w: 1, b: 0 });
+  });
+
   it('AC-505: jugar toca el tablero propio y solo ese', () => {
     const room = started();
     const before = boardOf(room, 'b');

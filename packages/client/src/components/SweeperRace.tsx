@@ -58,12 +58,43 @@ function SideName({
   return (
     <>
       <strong>{t(name)}</strong>
-      {note === 'race.side.exploded' ? (
-        <span className="note">{t(note)}</span>
-      ) : (
-        note !== null && <PresencePill note={note} secondsLeft={secondsLeft} />
-      )}
+      {note !== null && <PresencePill note={note} secondsLeft={secondsLeft} />}
     </>
+  );
+}
+
+/** Una puerta con la flecha hacia fuera, del color del texto: el boton es para salir (AC-1312 de 004). */
+function ExitIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <path
+        d="M8 3H3v14h5M13 6l4 4-4 4M17 10H8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Cuantas carreras gano cada uno (AC-525 de 006). Tu numero a la izquierda, como tu tablero. En un
+ * telefono no se ve: cada numero va en su pestana.
+ */
+function Score({ mine, theirs }: { mine: number; theirs: number }) {
+  const { t } = useT();
+  return (
+    <div className="race-score" role="group" aria-label={t('race.score')}>
+      <span>
+        <span className="name">{t('side.you')}</span> <b>{mine}</b>
+      </span>
+      <span aria-hidden="true">–</span>
+      <span>
+        <b>{theirs}</b> <span className="name">{t('side.rival')}</span>
+      </span>
+    </div>
   );
 }
 
@@ -159,9 +190,6 @@ export function SweeperRace() {
   return (
     <div className="race">
       <div ref={bar} className={`panel race-bar${outcome === null ? '' : ` ${outcome}`}`}>
-        <strong className="race-status" role="status">
-          {s.online.connected ? t(raceStatus(view, phase)) : t('hud.reconnecting')}
-        </strong>
         {ready !== null && (
           <button
             className={`race-ready${view.you.ready ? '' : ' primary'}`}
@@ -170,7 +198,14 @@ export function SweeperRace() {
             {t(ready)}
           </button>
         )}
-        <button className="race-menu ghost" onClick={s.askLeave}>
+        <div className="race-middle">
+          {view.rival !== null && <Score mine={view.you.wins} theirs={view.rival.wins} />}
+          <strong className="race-status" role="status">
+            {s.online.connected ? t(raceStatus(view, phase)) : t('hud.reconnecting')}
+          </strong>
+        </div>
+        <button className="race-menu" onClick={s.askLeave}>
+          <ExitIcon />
           {t('hud.menu')}
         </button>
       </div>
@@ -183,9 +218,11 @@ export function SweeperRace() {
         <div className="race-tabs" role="group">
           <button aria-pressed={!peek} onClick={() => setPeek(false)}>
             <SideName name="side.you" side={view.you} phase={phase} />
+            <b className="race-wins">{view.you.wins}</b>
           </button>
           <button aria-pressed={peek} disabled={!peekable} onClick={() => setPeek(true)}>
             <SideName name="side.rival" side={view.rival} phase={phase} secondsLeft={secondsLeft} />
+            <b className="race-wins">{view.rival.wins}</b>
           </button>
         </div>
       )}

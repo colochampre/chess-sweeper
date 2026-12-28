@@ -195,4 +195,20 @@ describe('004 AC-1311 la pildora en la carrera', () => {
       expect(pills(), color).toBe(0);
     }
   });
+
+  it.each(['w', 'b'] as const)('AC-1311: si explota %s con la carrera en juego la lleva ambar, junto al nombre y en la pestana', (color) => {
+    const start = Date.now() - 60_000;
+    const room = createRace('ABC234', 'beginner', start);
+    takeRaceSeat(room, start);
+    takeRaceSeat(room, start);
+    setRaceReady(room, 'w', true, start);
+    setRaceReady(room, 'b', true, start);
+    room.seats[color]!.board.status = 'lost';
+    useGame.getState().hostOnline({ game: 'race', level: 'beginner' });
+    socket().onopen?.();
+    socket().receive({ t: 'race-seated', code: 'ABC234', token: 'un-token' });
+    socket().receive({ t: 'race', race: raceViewFor(room, 'w') });
+    const html = draw(createElement(SweeperRace));
+    expect(html.match(new RegExp(`<span class="presence exploded">${say('race.side.exploded')}</span>`, 'g'))).toHaveLength(2);
+  });
 });

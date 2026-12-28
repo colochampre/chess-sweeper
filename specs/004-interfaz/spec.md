@@ -289,12 +289,16 @@ sitio para mas: un tema es un bloque de variables en `themes.css` y una entrada 
   juegos.
 - **AC-1310** En un cartel, los botones que no son el principal tienen un color propio, distinto del
   fondo del cartel en todos los temas: el final del ajedrez, el del buscaminas y el aviso al salir.
-- **AC-1311** El rival que no esta lleva una pildora junto a su nombre, roja si se fue y ambar si
-  esta sin conexion, en los tres juegos. En la carrera, quien esta listo la lleva verde, vos o tu
-  rival. Se lee (4.5 o mas), se distingue de la pagina (3 o mas) en todos los temas, y no cambia el
-  alto de la tira ni mueve el tablero.
+- **AC-1311** El estado de un jugador va en una pildora junto a su nombre, y el color dice como esta:
+  verde, todo en orden (listo); ambar, en problemas pero todavia puede ganar (sin conexion, o exploto y
+  puede haber destapado mas); roja, ya no puede (se fue). Las del rival ausente salen en los tres juegos;
+  listo y exploto, en la carrera, para vos y para tu rival. Se lee (4.5 o mas), se distingue de la
+  pagina (3 o mas) en todos los temas, y no cambia el alto de la tira ni mueve el tablero.
+- **AC-1312** El boton de salir de la carrera tiene un color propio, un rojo tenue con borde rojo,
+  distinto de la barra, tambien cuando se gano, y mas fuerte al pasar el raton. Se lee (4.5 o mas) y
+  el borde se distingue de la barra (3 o mas) en todos los temas.
 
-De AC-1301 a AC-1307, y de AC-1309 a AC-1311, estan cubiertos en `packages/client/tests/colorTheme.test.ts`;
+De AC-1301 a AC-1307, y de AC-1309 a AC-1312, estan cubiertos en `packages/client/tests/colorTheme.test.ts`;
 donde sale la pildora, en `packages/client/tests/presence.test.ts`. AC-1308, el alto de la tira
 y como quedan los colores se comprueban a mano. AC-1307 no cuenta los numeros del buscaminas oscuro, que son
 a proposito mas apagados.

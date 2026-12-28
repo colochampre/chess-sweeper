@@ -49,6 +49,11 @@ export interface RaceSeat {
   left: boolean;
   /** El numero de su ultima jugada atendida: ver `RaceView.ack`. */
   ack: number;
+  /**
+   * Carreras ganadas contra quien esta enfrente (AC-525). Opcional: una sala guardada por una
+   * version anterior no lo trae.
+   */
+  wins?: number;
   /** VERDAD OCULTA: contiene las minas. */
   board: SweeperState;
 }
@@ -78,6 +83,8 @@ export interface RaceSideView {
   ready: boolean;
   connected: boolean;
   left: boolean;
+  /** AC-525. */
+  wins: number;
   /** Si esta ausente con su tablero en juego, lo que le queda antes de perder. */
   msLeft?: number;
 }
@@ -163,6 +170,9 @@ function finish(room: RaceRoom, winner: Color | null, reason: RaceEndReason): vo
     const seat = room.seats[color];
     if (seat) seat.ready = false;
   }
+  // Unico sitio donde termina una carrera, asi que aqui se cuentan todas (AC-525).
+  const best = winner === null ? undefined : room.seats[winner];
+  if (best) best.wins = (best.wins ?? 0) + 1;
 }
 
 export function takeRaceSeat(room: RaceRoom, now = Date.now()): RaceSeat | RoomError {
@@ -182,8 +192,12 @@ export function takeRaceSeat(room: RaceRoom, now = Date.now()): RaceSeat | RoomE
     ready: false,
     left: false,
     ack: 0,
+    wins: 0,
     board: newBoard(room.level),
   };
+  // Con un rival nuevo la serie es otra, tambien para quien ya estaba (AC-525).
+  const other = room.seats[opponentOf(color)];
+  if (other) other.wins = 0;
   room.seats[color] = seat;
   room.lastActivity = now;
   return seat;
@@ -369,6 +383,7 @@ export function raceViewFor(room: RaceRoom, color: Color, now = Date.now()): Rac
       ready: seat.ready,
       connected: seat.connected,
       left: seat.left,
+      wins: seat.wins ?? 0,
       ...(msLeft === null ? {} : { msLeft }),
     };
   };

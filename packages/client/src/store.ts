@@ -392,7 +392,8 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         seatFallback = null;
         tryingSeatFallback = false;
         raceSeat = { code: message.code, token: message.token };
-        saveSeat(raceSeat);
+        // Al volver tras un corte entre carreras, la que hay en pantalla ya habia terminado.
+        saveSeat(raceSeat, s.race?.view.phase === 'over');
         set({
           mode: 'online',
           game: 'sweeper',
@@ -405,10 +406,9 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
       case 'race': {
         const { race } = message;
         const live = hearRace(s.race, race, Date.now());
-        // Una carrera terminada no es una partida a la que volver; la revancha si (AC-1008).
-        if (race.phase !== s.race?.view.phase) {
-          if (race.phase === 'over') clearSeat();
-          else if (raceSeat !== null) saveSeat(raceSeat);
+        // Terminada, la sala sigue ahi con su marcador, pero ya no es una partida a medias (AC-1009).
+        if (race.phase !== s.race?.view.phase && raceSeat !== null) {
+          saveSeat(raceSeat, race.phase === 'over');
         }
         soundRace(s.race?.view ?? null, live.view);
         // Se quita con la carrera siguiente, que tambien empieza asi cuando llega un rival nuevo.
@@ -503,8 +503,8 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           socket?.connect(fallback);
           break;
         }
-        // Ni como jugador nuevo ni con la credencial: esa credencial ya no sirve.
-        if (tryingSeatFallback) {
+        // Ni como jugador nuevo ni con la credencial, o la sala ya no existe: no sirve mas (AC-1009).
+        if (tryingSeatFallback || message.code === 'resume-refused') {
           tryingSeatFallback = false;
           clearSeat();
         }
@@ -520,8 +520,14 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
       socket = new OnlineClient({
         onMessage: onServerMessage,
         onOpen: () => set({ online: { ...get().online, connected: true } }),
-        onClose: (willRetry, deliberate) => {
+        onClose: (willRetry, deliberate, replaced) => {
           const s = get();
+          if (replaced) {
+            // Sin conexion que cerrar, volver al menu no suelta el asiento: lo usa la otra (AC-1010).
+            socket = null;
+            s.backToMenu();
+            return set({ error: { key: 'err.replaced' } });
+          }
           set({
             online: { ...s.online, connected: false },
             // Solo se pierde lo que iba de camino. Lo que se pulsa sin conexion si llega: espera en
@@ -779,15 +785,15 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
     cancelLeave: () => set({ confirmingLeave: false, pendingGame: null }),
 
     backToMenu: () => {
-      if (get().mode === 'online') {
-        socket?.send({ t: 'leave' });
-        socket?.close();
+      if (socket !== null) {
+        socket.send({ t: 'leave' });
+        socket.close();
         socket = null;
         clearSeat();
-        seatFallback = null;
-        tryingSeatFallback = false;
-        raceSeat = null;
       }
+      seatFallback = null;
+      tryingSeatFallback = false;
+      raceSeat = null;
       // Tambien se recuerda el juego al que se llego por codigo: es el ultimo que se jugo.
       const game = get().pendingGame ?? get().game;
       saveGame(game);

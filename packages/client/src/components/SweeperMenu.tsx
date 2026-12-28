@@ -36,6 +36,8 @@ export function SweeperMenu() {
     useSweeper();
   const seconds = useSeconds();
   const savedSeat = loadSeat();
+  // Solo una partida a medias apaga lo demas (AC-1007).
+  const unfinished = savedSeat !== null && !savedSeat.over;
   const race = (): void => matchOnline({ game: 'race', level });
 
   // Irse a una carrera o a otro juego abandona la partida: el cronometro no sigue sin nadie.
@@ -60,9 +62,8 @@ export function SweeperMenu() {
       >
         <div className="narrow-only dock">
           {error && <div className="panel error">{t(error)}</div>}
-          {savedSeat ? (
-            <ResumePanel seat={savedSeat} />
-          ) : (
+          {savedSeat && <ResumePanel seat={savedSeat} />}
+          {!unfinished && (
             <button className="start" onClick={race}>
               {t('sweeper.raceMatch')}
             </button>
@@ -110,7 +111,7 @@ export function SweeperMenu() {
           </div>
         </section>
 
-        <fieldset className="rest" disabled={savedSeat !== null}>
+        <fieldset className="rest" disabled={unfinished}>
           <button className="start" onClick={race}>
             {t('sweeper.raceMatch')}
           </button>

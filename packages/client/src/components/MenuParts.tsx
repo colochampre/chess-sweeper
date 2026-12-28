@@ -9,19 +9,20 @@ import type { SavedSeat } from '../online.js';
 /**
  * AC-1004: se ofrece nada mas abrir el menu, arriba de todo y sin elegir nada antes. Estaba
  * enterrado bajo la opcion de crear una sala nueva: para encontrar como volver habia que empezar
- * por irse.
+ * por irse. Entre dos carreras es la sala lo que se ofrece, y no hay prisa por volver (AC-1009).
  */
 export function ResumePanel({ seat }: { seat: SavedSeat }) {
   const { t } = useT();
   const resumeOnline = useGame((s) => s.resumeOnline);
+  const what = seat.over ? 'menu.room' : 'menu.resume';
   return (
     <div className="panel resume">
-      <span className="label">{t('menu.resume.title')}</span>
+      <span className="label">{t(`${what}.title`)}</span>
       <button className="primary" onClick={() => resumeOnline()}>
-        {t('menu.resume.button')}
+        {t(`${what}.button`)}
       </button>
       <small>
-        {t('menu.resume.room')} <code>{seat.code}</code>. {t('menu.resume.detail')}
+        {t('menu.resume.room')} <code>{seat.code}</code>. {t(`${what}.detail`)}
       </small>
     </div>
   );

@@ -18,6 +18,8 @@
  */
 import {
   ABSENCE_FORFEIT_MS,
+  CLOSE_REFUSED,
+  CLOSE_REPLACED,
   ROOM_TTL_MS,
   WS_PATH,
   absenceMsLeft,
@@ -128,7 +130,7 @@ function refuseSocket(error: ServerMessage): Response {
   server.accept();
   server.send(encode(error));
   // El motivo del cierre no lo ve el jugador: va el texto por si alguien mira la consola.
-  server.close(1008, error.t === 'error' ? error.message : 'refused');
+  server.close(CLOSE_REFUSED, error.t === 'error' ? error.message : 'refused');
   return new Response(null, { status: 101, webSocket: client });
 }
 
@@ -516,11 +518,12 @@ export class Room implements DurableObject {
     // La sala acaba de llenarse: deja de estar disponible para el siguiente que pida rival.
     if (routable) await this.dropFromQueue();
 
-    // Una sesion nueva en el mismo asiento echa a la anterior.
-    const previous = this.socketFor(seat.color);
-    if (previous) {
+    // Una sesion nueva en el mismo asiento echa a la anterior (AC-1010 de 003). No sirve
+    // `socketFor`: el asiento ya lleva la sesion nueva, que todavia no tiene socket.
+    for (const ws of this.ctx.getWebSockets()) {
+      if (this.attachmentOf(ws)?.color !== seat.color) continue;
       try {
-        previous.close(4001, 'Sesion reemplazada');
+        ws.close(CLOSE_REPLACED, 'Sesion reemplazada');
       } catch {
         /* ya estaba cerrado */
       }

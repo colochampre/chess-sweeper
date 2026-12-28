@@ -48,6 +48,11 @@
   --danger: #d4483b;
   --danger-text: #ffb3ad;
   --warn: #d9a441;
+  /* El boton de salir: rojo tenue, su borde y su tinta; al pasar el raton, mas fuerte (AC-1312). */
+  --exit: #4a2a27;
+  --exit-hover: #66302a;
+  --exit-line: #f0705f;
+  --on-exit: #ffc9c4;
   /* Las pildoras junto a un nombre: relleno y tinta (AC-1311). */
   --pill-danger: #e5584a;
   --on-pill-danger: #1f0705;
@@ -132,6 +137,10 @@
   --danger: #b8321f;
   --danger-text: #9c2415;
   --warn: #855600;
+  --exit: #f9e0dc;
+  --exit-hover: #f2c5be;
+  --exit-line: #b8321f;
+  --on-exit: #8c1f12;
   --pill-danger: #b8321f;
   --on-pill-danger: #ffffff;
   --pill-warn: #8f5d00;

@@ -120,8 +120,10 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
   devuelve al propio.
 - **AC-515** Mientras falte alguien por pulsar Listo se dice que la carrera empieza cuando lo esten los
   dos; y con el tuyo ya pulsado, que falta el del rival.
-- **AC-516** El boton de Listo va en medio, encima de los tableros, con esa frase al lado, y no se mueve
-  al pulsarlo. El de volver al menu va aparte, a la derecha. En un telefono van los dos bajo la frase.
+- **AC-516** En la barra, encima de los tableros, salir va a la izquierda con un color propio
+  (AC-1312 de 004), el marcador en el centro con esa frase debajo, y Listo o la revancha a la derecha.
+  Nada se mueve ni cambia de alto cuando aparece el boton o cambia lo que dicen. En un telefono la
+  frase va arriba, y debajo salir a la izquierda y Listo con el resto de la fila.
 - **AC-517** El codigo de sala se ve en el sitio del tablero del rival, y solo hasta que llega.
 - **AC-518** Al pulsar Listo, si el tablero queda cortado por abajo, la pagina baja hasta el con una
   animacion suave, o sin ella si el sistema pide menos movimiento. En un telefono de pie el tablero de 99
@@ -148,8 +150,16 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-524** El cartel de la carrera permite ver el tablero y pedir la revancha, sin niveles. Pedida,
   el cartel sigue y el boton espera al rival; si la pidio el, es para aceptarla. Si el rival se fue no
   hay boton. Aqui y en el individual, los botones van en una fila y ocupan el ancho del cartel.
+- **AC-525** Cada jugador lleva la cuenta de las carreras que gano mientras el rival sea el mismo:
+  limpiando, por porcentaje o porque el otro se fue. El empate no suma. La revancha la conserva, y
+  tambien volver a una carrera en juego tras una caida o una recarga; con la carrera terminada no se
+  vuelve (AC-1008 de 003). Con un rival nuevo empieza de cero para los dos, y tambien lo es quien se
+  fue y vuelve a entrar con el codigo. Si el rival se fue, se sigue viendo hasta que llega otro. En
+  ancho va en la barra, con tu numero a la izquierda como tu tablero; en un telefono, cada numero en
+  la pestana de su jugador. Antes de que llegue el rival no hay marcador.
 
-AC-501 a AC-515 estan en `packages/engine/tests/race.test.ts`, salvo lo que es de pantalla. AC-520 a
+AC-501 a AC-515 y AC-525 estan en `packages/engine/tests/race.test.ts`, salvo lo que es de pantalla.
+Donde salen el marcador y los botones, en `packages/client/tests/raceBar.test.ts`. AC-520 a
 AC-522, en `packages/client/tests/raceAhead.test.ts`. AC-523, AC-524, las frases de la barra y el aviso
 al salir, en `packages/client/tests/raceCard.test.ts`. La colocacion de los tableros y del cartel, hacia
 donde se desplaza la pagina y la vuelta al tablero propio se comprueban a mano.

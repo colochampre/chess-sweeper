@@ -293,8 +293,11 @@ sitio para mas: un tema es un bloque de variables en `themes.css` y una entrada 
   esta sin conexion, en los tres juegos. En la carrera, quien esta listo la lleva verde, vos o tu
   rival. Se lee (4.5 o mas), se distingue de la pagina (3 o mas) en todos los temas, y no cambia el
   alto de la tira ni mueve el tablero.
+- **AC-1312** El boton de salir de la carrera tiene un color propio, un rojo tenue con borde rojo,
+  distinto de la barra, tambien cuando se gano, y mas fuerte al pasar el raton. Se lee (4.5 o mas) y
+  el borde se distingue de la barra (3 o mas) en todos los temas.
 
-De AC-1301 a AC-1307, y de AC-1309 a AC-1311, estan cubiertos en `packages/client/tests/colorTheme.test.ts`;
+De AC-1301 a AC-1307, y de AC-1309 a AC-1312, estan cubiertos en `packages/client/tests/colorTheme.test.ts`;
 donde sale la pildora, en `packages/client/tests/presence.test.ts`. AC-1308, el alto de la tira
 y como quedan los colores se comprueban a mano. AC-1307 no cuenta los numeros del buscaminas oscuro, que son
 a proposito mas apagados.

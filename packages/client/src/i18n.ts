@@ -100,6 +100,7 @@ const es = {
   'race.ready': 'Listo',
   'race.unready': 'Cancelar Listo',
   'race.side.ready': 'Listo',
+  'race.score': 'Victorias',
   'race.side.exploded': 'Exploto',
 
   // --- App ---
@@ -357,6 +358,7 @@ const en: Record<Key, string> = {
   'race.ready': 'Ready',
   'race.unready': 'Cancel Ready',
   'race.side.ready': 'Ready',
+  'race.score': 'Wins',
   'race.side.exploded': 'Blown up',
 
   'app.caption': 'Right click: place or remove a flag.',

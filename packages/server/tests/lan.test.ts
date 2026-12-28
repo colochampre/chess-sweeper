@@ -366,6 +366,97 @@ describe('FR-11 abandonar una partida', () => {
   });
 });
 
+describe('FR-11 se sabe que el rival se fue, y el reloj para', () => {
+  const seatTwo = async (query = CREATE): Promise<{ host: Client; guest: Client }> => {
+    const host = connect(query);
+    const seated = await host.waitFor('seated');
+    if (seated.t !== 'seated') throw new Error('el anfitrion no se sento');
+    const guest = connect(`a=join&code=${seated.code}`);
+    await guest.waitFor('seated');
+    await host.waitFor('opponent', (m) => m.t === 'opponent' && m.connected);
+    return { host, guest };
+  };
+
+  const agreeDraw = async (host: Client, guest: Client): Promise<void> => {
+    host.send({ t: 'draw' });
+    await guest.waitFor('draw', (m) => m.t === 'draw' && m.theirs);
+    guest.send({ t: 'draw' });
+    await host.waitFor('moved', (m) => m.t === 'moved' && m.view.status === 'draw');
+    await guest.waitFor('moved', (m) => m.t === 'moved' && m.view.status === 'draw');
+  };
+
+  const gone = (m: ServerMessage): boolean => m.t === 'opponent' && m.left === true;
+
+  it('AC-1414: acordadas las tablas, a los dos les llega el reloj parado y cobrado', async () => {
+    const { host, guest } = await seatTwo(`${CREATE}&timeControl=5%2B2`);
+    host.send({ t: 'move', move: { from: 1, to: 16 } });
+    await guest.waitFor('clock', (m) => m.t === 'clock' && m.running === 'b');
+    await new Promise((r) => setTimeout(r, 50));
+
+    await agreeDraw(host, guest);
+
+    for (const client of [host, guest]) {
+      const clock = await client.waitFor(
+        'clock',
+        (m) => m.t === 'clock' && m.running === null && m.left.b < 300_000,
+      );
+      expect(clock.t).toBe('clock');
+    }
+
+    host.bye();
+    guest.bye();
+  });
+
+  it('AC-1110: irse en mitad de la partida avisa de que se fue y para el reloj', async () => {
+    const { host, guest } = await seatTwo(`${CREATE}&timeControl=5%2B2`);
+    host.send({ t: 'move', move: { from: 1, to: 16 } });
+    await guest.waitFor('clock', (m) => m.t === 'clock' && m.running === 'b');
+    guest.messages.length = 0;
+
+    host.send({ t: 'leave' });
+
+    expect(await guest.waitFor('opponent', gone)).toMatchObject({ connected: false, left: true });
+    await guest.waitFor('clock', (m) => m.t === 'clock' && m.running === null);
+
+    host.bye();
+    guest.bye();
+  });
+
+  it('AC-1110: irse con la partida terminada tambien avisa, y olvida la revancha', async () => {
+    const { host, guest } = await seatTwo();
+    await agreeDraw(host, guest);
+    guest.send({ t: 'rematch' });
+    await host.waitFor('rematch', (m) => m.t === 'rematch' && m.theirs);
+    guest.messages.length = 0;
+
+    host.send({ t: 'leave' });
+
+    expect(await guest.waitFor('opponent', gone)).toMatchObject({ connected: false, left: true });
+    await guest.waitFor('rematch', (m) => m.t === 'rematch' && !m.mine && !m.theirs);
+    // El resultado ya estaba: no se vuelve a mandar ningun final.
+    expect(guest.messages.some((m) => m.t === 'moved')).toBe(false);
+
+    host.bye();
+    guest.bye();
+  });
+
+  it('AC-1111: caerse con la partida terminada no es irse, y retira su revancha', async () => {
+    const { host, guest } = await seatTwo();
+    await agreeDraw(host, guest);
+    guest.send({ t: 'rematch' });
+    await host.waitFor('rematch', (m) => m.t === 'rematch' && m.theirs);
+    host.messages.length = 0;
+
+    guest.bye();
+
+    const away = await host.waitFor('opponent', (m) => m.t === 'opponent' && !m.connected);
+    expect(away).not.toHaveProperty('left');
+    await host.waitFor('rematch', (m) => m.t === 'rematch' && !m.theirs);
+
+    host.bye();
+  });
+});
+
 describe('FR-12 la revancha se acuerda', () => {
   it('AC-1203: pedir revancha en plena partida se rechaza con su motivo', async () => {
     const host = connect(CREATE);

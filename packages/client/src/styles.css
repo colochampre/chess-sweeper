@@ -561,7 +561,13 @@ button.danger:hover:not(:disabled) {
 .side-bar .graveyard img {
   flex: none;
 }
+/* Con la pildora del rival al lado y el tablero girado, en 320 px el aviso cede y se recorta. */
 .side-bar .side-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-left: auto;
   font-size: 0.78rem;
   color: var(--muted);
@@ -572,6 +578,28 @@ button.danger:hover:not(:disabled) {
 .side-bar .who {
   font-weight: 700;
   font-size: 0.9rem;
+}
+/* Junto a un nombre: no esta, o esta listo (AC-1311). Mas baja que una linea de texto: no agranda la tira. */
+.presence {
+  align-self: center;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.presence.gone {
+  background: var(--pill-danger);
+  color: var(--on-pill-danger);
+}
+.presence.away {
+  background: var(--pill-warn);
+  color: var(--on-pill-warn);
+}
+.presence.ready {
+  background: var(--pill-ok);
+  color: var(--on-pill-ok);
 }
 .side-bar .advantage {
   font-weight: 700;
@@ -1615,9 +1643,6 @@ button.face:active:not(:disabled),
   font-size: 0.8rem;
   color: var(--warn);
 }
-.race-name .note.on {
-  color: var(--accent-bright);
-}
 /* Encima de los dos tableros: mientras se cuenta no hay nada que tocar. */
 .race-count {
   position: absolute;
@@ -2029,10 +2054,18 @@ button.face:active:not(:disabled),
     justify-content: center;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 0.1rem 0.5rem;
+    /* Justo para dos lineas en el alto minimo: que la pildora baje a la segunda no la agranda. */
+    gap: 0 0.4rem;
     align-content: center;
     min-height: 3.1rem;
-    padding: 0.3rem;
+    padding: 0.2rem 0.3rem;
+  }
+  /* No poder mirar su tablero no apaga lo que se dice de el. */
+  .race-tabs button:disabled {
+    opacity: 1;
+  }
+  .race-tabs button:disabled > :not(.presence) {
+    opacity: 0.45;
   }
   .race-tabs button[aria-pressed='true'] {
     border-color: var(--accent);
@@ -2041,9 +2074,6 @@ button.face:active:not(:disabled),
   .race-tabs .note {
     font-size: 0.78rem;
     color: var(--warn);
-  }
-  .race-tabs .note.on {
-    color: var(--accent-bright);
   }
   .race-tabs ~ .race-split .race-name {
     display: none;

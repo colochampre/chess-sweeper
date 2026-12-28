@@ -16,7 +16,7 @@ import { secureRng } from './rng.js';
  * suya: si fuera solo un numero documentado, un cliente viejo contra un servidor nuevo no se
  * rechazaria, se rompería raro. Se sube cada vez que cambian `ClientMessage` o `ServerMessage`.
  */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 /** Parametro de la query donde viaja la version. */
 export const PROTOCOL_PARAM = 'v';
@@ -137,8 +137,11 @@ export type ServerMessage =
   | { t: 'sync'; view: PlayerView }
   /** Un movimiento aplicado: primero se reproduce la animacion, luego manda `view`. */
   | { t: 'moved'; events: GameEvent[]; view: PlayerView }
-  /** Presencia del rival. Si esta ausente, `msLeft` dice cuanto le queda antes de perder. */
-  | { t: 'opponent'; connected: boolean; msLeft?: number }
+  /**
+   * Presencia del rival. Si esta ausente, `msLeft` dice cuanto le queda antes de perder; `left`,
+   * que se fue y ya no vuelve a su asiento, a diferencia de una desconexion.
+   */
+  | { t: 'opponent'; connected: boolean; left?: boolean; msLeft?: number }
   /** Estado del acuerdo de revancha: quien la ha pedido de los dos. */
   | { t: 'rematch'; mine: boolean; theirs: boolean }
   /**

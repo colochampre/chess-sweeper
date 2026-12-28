@@ -10,6 +10,7 @@ import {
   type RaceSweep,
   type RaceView,
 } from '@cm/engine';
+import type { PillNote } from './components/PresencePill.js';
 import type { Key } from './i18n.js';
 import { loadRecords, openedSafe, recordTime, safePercent, type SweeperRecord } from './sweeperRecords.js';
 import type { SweeperOutcome } from './sweeperStore.js';
@@ -135,9 +136,9 @@ export function readyLabel(view: RaceView, phase: RacePhase): Key | null {
 }
 
 /** Lo que se dice al lado del nombre de cada jugador, si hay algo que decir. */
-export function sideNote(side: RaceSideView, phase: RacePhase): Key | null {
-  if (side.left) return 'race.side.left';
-  if (!side.connected) return 'race.side.away';
+export function sideNote(side: RaceSideView, phase: RacePhase): PillNote | 'race.side.exploded' | null {
+  if (side.left) return 'side.left';
+  if (!side.connected) return 'side.away';
   if (phase === 'lobby' || phase === 'over') return side.ready ? 'race.side.ready' : null;
   return side.board.status === 'lost' ? 'race.side.exploded' : null;
 }

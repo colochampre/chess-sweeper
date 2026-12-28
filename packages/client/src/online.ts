@@ -245,6 +245,26 @@ export function drawButton(offer: {
   return { label: { key: 'draw.offer' }, action: 'offer', disabled: false };
 }
 
+/** Lo que se dice junto al nombre del rival cuando no esta. */
+export type PresenceNote = 'side.away' | 'side.left';
+
+/**
+ * Que decir del rival (AC-1111), o `null` si no hay nada que decir. Sin conexion propia no se sabe
+ * nada de el, y antes de que llegue nadie su ausencia no es una desconexion: solo lo es si corre
+ * un plazo o si la partida ya termino.
+ */
+export function rivalPresence(rival: {
+  connected: boolean;
+  opponentConnected: boolean;
+  opponentLeft: boolean;
+  deadline: number | null;
+  over: boolean;
+}): PresenceNote | null {
+  if (!rival.connected || rival.opponentConnected) return null;
+  if (rival.opponentLeft) return 'side.left';
+  return rival.deadline !== null || rival.over ? 'side.away' : null;
+}
+
 /** Lo ultimo que dijo el servidor del reloj, y cuando lo dijo. */
 export interface ClockView {
   left: Record<Color, number>;

@@ -150,6 +150,23 @@ describe('004 FR-12 los colores de cada tema', () => {
     }
   });
 
+  it('AC-1311: las pildoras junto a un nombre se leen y se ven sobre la pagina y sobre la pestana', () => {
+    for (const { value } of COLOR_THEMES) {
+      const c = themeTokens(value);
+      for (const tone of ['danger', 'warn', 'ok']) {
+        const fill = `--pill-${tone}`;
+        expect(contrast(c[`--on-pill-${tone}`], c[fill]), `${value}: tinta sobre ${fill}`).toBeGreaterThanOrEqual(4.5);
+        for (const under of ['--bg', '--selected']) {
+          expect(contrast(c[fill], c[under]), `${value}: ${fill} sobre ${under}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+    const styles = read('../src/styles.css');
+    expect(styles).toMatch(/\.presence\.gone \{[^}]*background: var\(--pill-danger\);/);
+    expect(styles).toMatch(/\.presence\.away \{[^}]*background: var\(--pill-warn\);/);
+    expect(styles).toMatch(/\.presence\.ready \{[^}]*background: var\(--pill-ok\);/);
+  });
+
   it('AC-1310: en los carteles, los botones secundarios se distinguen del fondo y se leen', () => {
     for (const { value } of COLOR_THEMES) {
       const c = themeTokens(value);

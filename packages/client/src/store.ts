@@ -94,6 +94,8 @@ export interface OnlineInfo {
   searching: boolean;
   connected: boolean;
   opponentConnected: boolean;
+  /** El rival se fue y ya no vuelve, que no es lo mismo que estar sin conexion (AC-1111). */
+  opponentLeft: boolean;
   waiting: boolean;
   /**
    * Momento en que el rival ausente pierde por abandono, o `null` si no corre plazo. Se
@@ -375,6 +377,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
             code: message.code,
             connected: true,
             waiting: true,
+            opponentLeft: false,
             rematchMine: false,
             rematchTheirs: false,
             drawMine: false,
@@ -425,6 +428,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
             // Con rival sentado ya no se busca a nadie.
             searching: s.online.searching && race.rival === null,
             opponentConnected: race.rival?.connected === true,
+            opponentLeft: race.rival?.left === true,
             waiting: race.rival?.connected !== true,
             opponentDeadline: msLeft === undefined ? null : Date.now() + msLeft,
           },
@@ -483,6 +487,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           online: {
             ...get().online,
             opponentConnected: message.connected,
+            opponentLeft: message.left === true,
             waiting: !message.connected,
             opponentDeadline: message.msLeft === undefined ? null : Date.now() + message.msLeft,
           },
@@ -559,6 +564,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         searching: false,
         connected: false,
         opponentConnected: false,
+        opponentLeft: false,
         waiting: false,
         opponentDeadline: null,
         rematchMine: false,
@@ -654,6 +660,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         searching: false,
         connected: false,
         opponentConnected: false,
+        opponentLeft: false,
         waiting: false,
         opponentDeadline: null,
         rematchMine: false,
@@ -800,6 +807,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         searching: false,
         connected: false,
         opponentConnected: false,
+        opponentLeft: false,
         waiting: false,
         opponentDeadline: null,
         rematchMine: false,

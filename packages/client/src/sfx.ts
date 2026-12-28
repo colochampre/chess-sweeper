@@ -229,6 +229,17 @@ export function playDrawDecline(): void {
   tone(ac, { from: 330, to: 262, type: 'triangle', duration: 0.16, gain: 0.12 });
 }
 
+/** En la cuenta atras de la carrera: `tick` con cada numero, `go` cuando ya se puede jugar. */
+export type CountdownCue = 'tick' | 'go';
+
+/** Tres avisos iguales y uno una octava mas alto y mas largo: se sabe cuando empezar sin mirar. */
+export function playCountdown(cue: CountdownCue): void {
+  const ac = audio();
+  if (ac === null) return;
+  if (cue === 'tick') tone(ac, { from: 440, type: 'triangle', duration: 0.15, gain: 0.16 });
+  else tone(ac, { from: 880, type: 'triangle', duration: 0.45, gain: 0.16 });
+}
+
 export type Outcome = 'win' | 'loss' | 'draw';
 
 export function playOutcome(outcome: Outcome): void {

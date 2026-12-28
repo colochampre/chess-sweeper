@@ -154,7 +154,7 @@ AC-522, en `packages/client/tests/raceAhead.test.ts`. AC-523, AC-524, las frases
 al salir, en `packages/client/tests/raceCard.test.ts`. La colocacion de los tableros y del cartel, hacia
 donde se desplaza la pagina y la vuelta al tablero propio se comprueban a mano.
 
-## FR-6 · Sonido al destapar
+## FR-6 · Sonido al destapar y al contar
 
 - **AC-601** Destapar suena con un solo beep, sean una casilla o muchas. Cuantas mas se destapan, mas
   fuerte, hasta un tope.
@@ -165,6 +165,8 @@ donde se desplaza la pagina y la vuelta al tablero propio se comprueban a mano.
   mina. El ajedrez normal no tiene niebla y no suena.
 - **AC-605** El audio se prepara con la primera pulsacion o tecla en la pagina, sea donde sea. Hacerlo
   con el primer sonido retrasaba mas de 30 ms la primera casilla, a solas y en la carrera.
+- **AC-606** La cuenta atras de la carrera suena a los dos: un aviso con cada numero y, al poder jugar,
+  otro mas agudo y mas largo. Si se cancela, el de empezar no suena.
 
 ## FR-7 · Controles del buscaminas
 

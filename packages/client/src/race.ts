@@ -12,6 +12,7 @@ import {
 } from '@cm/engine';
 import type { PillNote } from './components/PresencePill.js';
 import type { Key } from './i18n.js';
+import type { CountdownCue } from './sfx.js';
 import { loadRecords, openedSafe, recordTime, safePercent, type SweeperRecord } from './sweeperRecords.js';
 import type { SweeperOutcome } from './sweeperStore.js';
 
@@ -87,6 +88,19 @@ export const countdownNumber = (race: RaceInfo, now: number): number | null =>
   phaseNow(race, now) === 'countdown' && race.startsAt !== null
     ? Math.ceil((race.startsAt - now) / 1000)
     : null;
+
+/**
+ * Que suena al pasar de `before` a `count` (AC-606). Si la cuenta se cancela no se llega a jugar, y
+ * quien vuelve a una carrera empezada no la vio contar: ahi no suena nada.
+ */
+export function countdownCue(
+  before: number | null,
+  count: number | null,
+  phase: RacePhase | null,
+): CountdownCue | null {
+  if (count !== null) return before === null || count < before ? 'tick' : null;
+  return before !== null && phase === 'playing' ? 'go' : null;
+}
 
 /** Irse ahora cuesta la carrera: tu tablero sigue en juego y hay un rival. */
 export const isRaceLive = (race: RaceInfo, now: number): boolean =>

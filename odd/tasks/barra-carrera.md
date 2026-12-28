@@ -20,6 +20,7 @@ Rama: `feat/barra-carrera`, encima de `feat/sonido-cuenta-atras` · Entrega: un 
 - [x] T2 (S1 S2 S3, delegada, junto con T1) La barra nueva, el marcador en las pestanas y el color de salir · d2f90cf
 - [x] T3 (inline) Comprobacion con dos navegadores contra el servidor de LAN y contra `wrangler dev`: temas, idiomas y tamanos · d2f90cf
 - [x] T4 (inline, pedido del usuario) Exploto como pildora roja, y Listo y salir intercambiados · 6eae832
+- [x] T5 (inline, decidido con el usuario) Exploto en ambar: verde en orden, ambar todavia puede ganar, rojo ya no · 84fc1e7
 
 ## Log
 ### L1 · 2026-12-27 · Pedido original

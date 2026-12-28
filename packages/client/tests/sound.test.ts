@@ -1,4 +1,4 @@
-/** 006 FR-6: que suena al destapar, sin navegador ni altavoces. */
+/** 006 FR-6: que suena al destapar y al contar, sin navegador ni altavoces. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   applyMove,
@@ -6,8 +6,13 @@ import {
   createGame,
   legalMoves,
   configFor,
+  createRace,
   createSweeper,
+  leaveRace,
+  raceViewFor,
+  setRaceReady,
   sweeperSize,
+  takeRaceSeat,
   type GameEvent,
 } from '@cm/engine';
 
@@ -22,7 +27,7 @@ const sfx = vi.hoisted(() => ({
 vi.mock('../src/sfx.js', async (original) => ({ ...(await original<object>()), ...sfx }));
 
 import { playEvents, type AnimApi } from '../src/anim/eventPlayer.js';
-import { openedCells } from '../src/race.js';
+import { countdownCue, countdownNumber, openedCells, phaseNow, type RaceInfo } from '../src/race.js';
 import { revealGain } from '../src/sfx.js';
 import { useSweeper } from '../src/sweeperStore.js';
 
@@ -139,6 +144,86 @@ describe('006 FR-6 sonido al destapar', () => {
       setSoundEnabled(false);
       press('pointerdown');
       expect(create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('AC-606: la cuenta atras de la carrera', () => {
+    const T0 = 1_000_000;
+    const counting = () => {
+      const room = createRace('AAAAAA', 'beginner', T0);
+      takeRaceSeat(room, T0);
+      takeRaceSeat(room, T0);
+      setRaceReady(room, 'w', true, T0);
+      setRaceReady(room, 'b', true, T0);
+      return room;
+    };
+    /** Lo que suena, y cuando, si la pantalla se dibuja en esos instantes. */
+    const heard = (steps: [ms: number, race: RaceInfo][]) => {
+      let before: number | null = null;
+      return steps.flatMap(([ms, race]) => {
+        const count = countdownNumber(race, T0 + ms);
+        const cue = countdownCue(before, count, phaseNow(race, T0 + ms));
+        before = count;
+        return cue === null ? [] : [[ms, cue]];
+      });
+    };
+
+    it('un aviso por numero y otro al empezar, aunque se dibuje veinte veces por segundo', () => {
+      const race = { view: raceViewFor(counting(), 'w', T0), startsAt: T0 + 3000 };
+      const steps = Array.from({ length: 80 }, (_, i): [number, RaceInfo] => [i * 50, race]);
+      expect(heard(steps)).toEqual([[0, 'tick'], [1000, 'tick'], [2000, 'tick'], [3000, 'go']]);
+    });
+
+    it('si se cancela no suena el de empezar, y la siguiente cuenta suena entera', () => {
+      const room = counting();
+      const first = { view: raceViewFor(room, 'w', T0), startsAt: T0 + 3000 };
+      leaveRace(room, 'b', T0 + 1500);
+      const lobby = { view: raceViewFor(room, 'w', T0 + 1500), startsAt: null };
+      expect(lobby.view.phase).toBe('lobby');
+      takeRaceSeat(room, T0 + 1600);
+      setRaceReady(room, 'w', true, T0 + 2000);
+      setRaceReady(room, 'b', true, T0 + 2000);
+      const again = { view: raceViewFor(room, 'w', T0 + 2000), startsAt: T0 + 5000 };
+      expect(heard([[0, first], [1000, first], [1500, lobby], [2000, again], [3000, again], [4000, again], [5000, again]]))
+        .toEqual([[0, 'tick'], [1000, 'tick'], [2000, 'tick'], [3000, 'tick'], [4000, 'tick'], [5000, 'go']]);
+    });
+
+    it('volver a una carrera ya empezada no suena, ni repetir un numero', () => {
+      expect(countdownCue(null, null, 'playing')).toBeNull();
+      expect(countdownCue(2, 3, 'countdown')).toBeNull();
+    });
+
+    it('el de empezar es mas agudo y mas largo, y con el sonido apagado no suena ninguno', async () => {
+      const played: { hz: number; seconds: number }[] = [];
+      const param = { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} };
+      const node = (extra = {}) => ({ connect: (to: unknown) => to, ...extra });
+      const create = () => ({
+        state: 'running',
+        currentTime: 0,
+        createGain: () => node({ gain: { ...param } }),
+        createOscillator: () => {
+          const note = { hz: 0, seconds: 0 };
+          return node({
+            frequency: { ...param, setValueAtTime: (hz: number) => void (note.hz = hz) },
+            start: () => void played.push(note),
+            stop: (at: number) => void (note.seconds = at),
+          });
+        },
+      });
+      vi.stubGlobal('window', { AudioContext: function () { return create(); } });
+      vi.resetModules();
+      const { playCountdown, setSoundEnabled } =
+        await vi.importActual<typeof import('../src/sfx.js')>('../src/sfx.js');
+      playCountdown('tick');
+      playCountdown('go');
+      expect(played).toHaveLength(2);
+      const [tick, go] = played;
+      expect(go!.hz).toBeGreaterThan(tick!.hz);
+      expect(go!.seconds).toBeGreaterThan(tick!.seconds);
+      setSoundEnabled(false);
+      playCountdown('tick');
+      playCountdown('go');
+      expect(played).toHaveLength(2);
     });
   });
 });

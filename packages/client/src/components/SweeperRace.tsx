@@ -4,7 +4,17 @@ import { useGame } from '../store.js';
 import { useT } from '../lang.js';
 import type { Key } from '../i18n.js';
 import { reveal } from '../reveal.js';
-import { canPeek, canSweep, countdownNumber, phaseNow, raceStatus, readyLabel, sideNote } from '../race.js';
+import {
+  canPeek,
+  canSweep,
+  countdownCue,
+  countdownNumber,
+  phaseNow,
+  raceStatus,
+  readyLabel,
+  sideNote,
+} from '../race.js';
+import { playCountdown } from '../sfx.js';
 import { ConfirmLeave } from './ConfirmLeave.js';
 import { PresencePill } from './PresencePill.js';
 import { useSecondsLeft } from './Hud.js';
@@ -103,7 +113,16 @@ export function SweeperRace() {
   const [peek, setPeek] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const split = useRef<HTMLDivElement>(null);
-  const peekable = race !== null && canPeek(race.view, phaseNow(race, now));
+  const phase = race === null ? null : phaseNow(race, now);
+  const count = race === null ? null : countdownNumber(race, now);
+  // El numero de antes, para saber si toca sonar (AC-606 de 006).
+  const counted = useRef<number | null>(null);
+  useEffect(() => {
+    const cue = countdownCue(counted.current, count, phase);
+    counted.current = count;
+    if (cue !== null) playCountdown(cue);
+  }, [count, phase]);
+  const peekable = race !== null && phase !== null && canPeek(race.view, phase);
   // La revancha devuelve al tablero propio: no se empieza mirando el del otro.
   useEffect(() => {
     if (!peekable) setPeek(false);
@@ -115,7 +134,7 @@ export function SweeperRace() {
   }, [result]);
   // El resultado y la revancha pueden quedar fuera de la vista: se sube al cartel, y sin el, a la
   // barra (AC-519 de 006).
-  const over = race !== null && phaseNow(race, now) === 'over';
+  const over = phase === 'over';
   useEffect(() => {
     if (!over) return;
     const id = window.setTimeout(
@@ -124,11 +143,9 @@ export function SweeperRace() {
     );
     return () => window.clearTimeout(id);
   }, [over]);
-  if (race === null) return null;
+  if (race === null || phase === null) return null;
 
   const { view } = race;
-  const phase = phaseNow(race, now);
-  const count = countdownNumber(race, now);
   const ready = readyLabel(view, phase);
   const outcome = phase === 'over' ? view.outcome : null;
   const { files, ranks } = view.you.board;

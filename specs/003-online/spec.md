@@ -213,8 +213,19 @@ Un `socket.destroy()` a secas no deja al cliente ni un motivo: se queda en "Cone
   ofreciendole volver a una partida que ya habia perdido, y con AC-1007 eso ademas le bloquea
   el resto del menu.
   Borrarlo no estorba a la revancha: al acordarse, el servidor vuelve a mandar `seated`
-  (AC-1201) y la credencial se guarda otra vez.
+  (AC-1201) y la credencial se guarda otra vez. La carrera es la excepcion: ver AC-1009.
+- **AC-1009** Con la carrera terminada, la sala sigue siendo tuya hasta que sales: tras un corte se
+  vuelve solo, y tras recargar el menu ofrece volver a ella, con el marcador (AC-525 de 006). Pero ya
+  no hay nada a medias, asi que no bloquea el resto del menu (AC-1007). Ese asiento se guarda en la
+  pestana y no en el navegador: al cerrarla deja de ofrecerse, y otra pestana no lo ve. Si el
+  servidor contesta que la sala ya no existe, tambien deja de ofrecerse.
+- **AC-1010** Si el mismo asiento se abre en otra pestana, el servidor cierra la conexion de la
+  primera, que vuelve al menu y dice que la partida sigue en la otra. No lo reclama sola, porque se lo
+  quitarian la una a la otra sin parar, ni lo suelta, porque la otra lo necesita si se le corta.
 
+AC-1009 y AC-1010 estan en `packages/client/tests/reconnect.test.ts` y `raceSeat.test.ts`, y en
+`packages/worker/tests/seat.test.ts` lo que hace el Worker. En `raceSeat.test.ts`
+tambien que se apaga del menu (AC-1007).
 AC-1001 a AC-1003, AC-1007 y AC-1008 se comprueban a mano con dos VENTANAS, no con dos
 pestanas: viven en la capa de WebSocket del navegador y no en logica que se pueda aislar.
 Dos pestanas no sirven por lo que dice AC-1005 unas lineas mas arriba —`localStorage` es del

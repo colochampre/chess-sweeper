@@ -153,8 +153,8 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
   hay boton. Aqui y en el individual, los botones van en una fila y ocupan el ancho del cartel.
 - **AC-525** Cada jugador lleva la cuenta de las carreras que gano mientras el rival sea el mismo:
   limpiando, por porcentaje o porque el otro se fue. El empate no suma. La revancha la conserva, y
-  tambien volver a una carrera en juego tras una caida o una recarga; con la carrera terminada no se
-  vuelve (AC-1008 de 003). Con un rival nuevo empieza de cero para los dos, y tambien lo es quien se
+  tambien volver tras una caida o una recarga, con la carrera en juego o terminada (AC-1009 de 003).
+  Con un rival nuevo empieza de cero para los dos, y tambien lo es quien se
   fue y vuelve a entrar con el codigo. Si el rival se fue, se sigue viendo hasta que llega otro. En
   ancho va en la barra, con tu numero a la izquierda como tu tablero; en un telefono, cada numero en
   la pestana de su jugador. Antes de que llegue el rival no hay marcador.

@@ -141,6 +141,9 @@ const es = {
   'menu.resume.room': 'Sala',
   'menu.resume.detail':
     'Volves con la posicion como la dejaste. Si tardas demasiado, gana tu rival por abandono.',
+  'menu.room.title': 'Tu sala sigue abierta',
+  'menu.room.button': 'Volver a la sala',
+  'menu.room.detail': 'El marcador sigue igual. Si tu rival esta ahi, pueden jugar la revancha.',
   'menu.clock': 'Reloj',
   'menu.start': 'Empezar partida',
   'menu.startHint': 'Te buscamos un rival.',
@@ -262,6 +265,7 @@ const es = {
 
   // --- Errores del cliente ---
   'err.connect': 'No se pudo conectar con el servidor.',
+  'err.replaced': 'Abriste esta partida en otra pestana. Seguila ahi.',
   'err.badCode': '"{code}" no es un codigo de sala valido: son 6 caracteres.',
 
   // --- Errores del servidor (uno por `ErrorCode` del protocolo) ---
@@ -395,6 +399,9 @@ const en: Record<Key, string> = {
   'menu.resume.room': 'Room',
   'menu.resume.detail':
     'You come back to the position as you left it. If you take too long, your opponent wins by abandonment.',
+  'menu.room.title': 'Your room is still open',
+  'menu.room.button': 'Back to the room',
+  'menu.room.detail': 'The score is still there. If your opponent is too, you can play a rematch.',
   'menu.clock': 'Clock',
   'menu.start': 'Start game',
   'menu.startHint': "We'll find you an opponent.",
@@ -508,6 +515,7 @@ const en: Record<Key, string> = {
   'balance.apply': 'Apply',
 
   'err.connect': 'Could not connect to the server.',
+  'err.replaced': 'You opened this game in another tab. Carry on there.',
   'err.badCode': '"{code}" is not a valid room code: it is 6 characters.',
 
   'srv.protocol-stale': 'This version of the game is out of date: reload the page.',

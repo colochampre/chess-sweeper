@@ -1,5 +1,6 @@
 import {
   CLOSE_REFUSED,
+  CLOSE_REPLACED,
   WS_PATH,
   intentToQuery,
   type ClientMessage,
@@ -17,6 +18,8 @@ const SEAT_KEY = 'cm-online-seat';
 export interface SavedSeat {
   code: string;
   token: string;
+  /** La carrera termino: se puede volver a la sala, pero no hay nada a medias. */
+  over?: boolean;
 }
 
 /**
@@ -43,29 +46,52 @@ export function planConnect(
   };
 }
 
-export const loadSeat = (): SavedSeat | null => {
+/** El almacen de esta pestana y el de todo el navegador. */
+const mine = (): Storage => sessionStorage;
+const shared = (): Storage => localStorage;
+
+/** Cada almacen por separado: que falle uno no puede dejar sin leer el otro. */
+const readSeat = (store: () => Storage): SavedSeat | null => {
   try {
-    const raw = localStorage.getItem(SEAT_KEY);
+    const raw = store().getItem(SEAT_KEY);
     return raw ? (JSON.parse(raw) as SavedSeat) : null;
   } catch {
     return null;
   }
 };
 
-export const saveSeat = (seat: SavedSeat): void => {
+/** El de esta pestana primero: el del navegador puede ser de una partida abierta en otra. */
+export const loadSeat = (): SavedSeat | null => {
+  const own = readSeat(mine);
+  return own ? { ...own, over: true } : readSeat(shared);
+};
+
+/**
+ * Con la carrera terminada (`over`) el asiento se guarda en la pestana y no en el navegador: aguanta
+ * una recarga, y al cerrarla no queda ofreciendo una sala que ya no existe (AC-1009).
+ */
+export const saveSeat = ({ code, token }: SavedSeat, over = false): void => {
+  const [keep, drop] = over ? [mine, shared] : [shared, mine];
   try {
-    localStorage.setItem(SEAT_KEY, JSON.stringify(seat));
+    // Encima y sin borrar antes: otra pestana puede estar leyendo.
+    keep().setItem(SEAT_KEY, JSON.stringify({ code, token }));
   } catch {
     /* modo privado: seguimos sin poder reconectar, no es critico */
+  }
+  dropSeat(drop);
+};
+
+const dropSeat = (store: () => Storage): void => {
+  try {
+    store().removeItem(SEAT_KEY);
+  } catch {
+    /* ignorado */
   }
 };
 
 export const clearSeat = (): void => {
-  try {
-    localStorage.removeItem(SEAT_KEY);
-  } catch {
-    /* ignorado */
-  }
+  dropSeat(mine);
+  dropSeat(shared);
 };
 
 /**
@@ -91,8 +117,9 @@ export interface OnlineHandlers {
    * @param deliberate el cierre lo pidio la propia aplicacion (salir al menu). Cerrar a
    * proposito no es un fallo, y anunciarlo como tal contradice lo que el jugador acaba de
    * hacer: confirma que abandona y acto seguido se le dice que fallo la conexion.
+   * @param replaced el mismo asiento se abrio en otra pestana (AC-1010).
    */
-  onClose(willRetry: boolean, deliberate: boolean): void;
+  onClose(willRetry: boolean, deliberate: boolean, replaced: boolean): void;
 }
 
 /** Conexion al servidor con reintentos: una caida suele ser momentanea. */
@@ -139,7 +166,9 @@ export class OnlineClient {
       }
     };
     socket.onclose = (event) => {
-      if (this.closedByUs) return this.handlers.onClose(false, true);
+      // Una conexion anterior que acaba de cerrarse tarde: la que cuenta ya es otra.
+      if (this.socket !== null && this.socket !== socket) return;
+      if (this.closedByUs) return this.handlers.onClose(false, true, false);
 
       const seat = loadSeat();
       // Se reintenta una conexion que llego a sentarse... o un `resume`, aunque no llegara.
@@ -153,12 +182,16 @@ export class OnlineClient {
       // mientras se le agota el presupuesto de ausencia y pierde por abandono. Reintentarlo
       // es seguro: `resume` pide un asiento que ya existe, no crea nada.
       const resuming = this.intent?.a === 'resume';
+      // Quien lo ocupo es el mismo jugador en otra pestana. Reintentar se lo quitaria, y la otra
+      // haria lo mismo: se echarian la una a la otra sin parar.
+      const replaced = event.code === CLOSE_REPLACED;
       const retry =
         (this.seated || resuming) &&
         seat !== null &&
         event.code !== CLOSE_REFUSED &&
+        !replaced &&
         this.attempts < 6;
-      this.handlers.onClose(retry, false);
+      this.handlers.onClose(retry, false, replaced);
       if (!retry) return;
 
       this.intent = { a: 'resume', code: seat.code, token: seat.token };

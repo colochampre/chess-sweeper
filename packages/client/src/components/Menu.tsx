@@ -51,6 +51,7 @@ export function Menu() {
   }, [tweaksOpen]);
 
   const savedSeat = loadSeat();
+  const unfinished = savedSeat !== null && !savedSeat.over;
   // Al azar se dibuja con las blancas abajo: todavia no hay un lado que ensenar.
   const yourColor = color === 'random' ? 'w' : color;
   // El tablero del menu es el heroe y responde a lo que se elige: la dificultad espesa la
@@ -86,9 +87,8 @@ export function Menu() {
         <div className="stage-foot">
           <div className="narrow-only dock">
             {error && <div className="panel error">{t(error)}</div>}
-            {savedSeat ? (
-              <ResumePanel seat={savedSeat} />
-            ) : (
+            {savedSeat && <ResumePanel seat={savedSeat} />}
+            {!unfinished && (
               <button className="start" onClick={() => matchOnline(settings)}>
                 {t('menu.start')}
               </button>
@@ -114,7 +114,7 @@ export function Menu() {
             puede hacer (AC-1007). Un `fieldset` deshabilitado apaga de una vez todo control
             que tenga dentro, asi que no hay una lista de botones que se pueda quedar corta
             el dia que se anada uno. */}
-        <fieldset className="rest" disabled={savedSeat !== null}>
+        <fieldset className="rest" disabled={unfinished}>
           {/* La casilla enciende el reloj entero y los botones eligen cual. "Sin reloj" era uno
               de los botones, y elegirlo borraba de paso el control que tenias puesto; asi,
               apagar y volver a encender lo recuerda (AC-401). */}

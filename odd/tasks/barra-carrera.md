@@ -6,8 +6,8 @@ Rama: `feat/barra-carrera`, encima de `feat/sonido-cuenta-atras` · Entrega: un 
 - S1 "El boton de Menu que se usa para salir podria ir con un color que indique mejor que es para salir. Actualmente tiene el mismo color que el color de su contenedor" → 004 AC-1312
 - S2 "un contador de score que indique cuantas victorias tiene cada jugador durante el ciclo de vida de la sala" → 006 AC-525
 - S3 "una distribucion del boton de Listo/Revancha, los textos explicativos, el Menu y el score de una mejor manera" → 006 AC-516
-- Diseno: en ancho, una rejilla de tres zonas: salir a la izquierda, marcador con la frase debajo en el centro, encima
-  del hueco entre los dos tableros, y Listo o Revancha a la derecha. En un telefono el marcador va en las pestanas,
+- Diseno: en ancho, una rejilla de tres zonas: Listo o Revancha a la izquierda, marcador con la frase debajo en el
+  centro, encima del hueco entre los dos tableros, y salir a la derecha (al reves en la primera version, ver L3). En un telefono el marcador va en las pestanas,
   que ya nombran a los dos y estan justo debajo, y la barra conserva sus dos filas: frase, y salir con Listo.
 - Supuestos: cuenta cada carrera ganada, tambien por porcentaje o porque el rival se fue; un empate no suma. Un rival
   nuevo empieza el marcador de cero para los dos, y tambien quien se fue y vuelve a entrar con el codigo, que para la
@@ -19,6 +19,7 @@ Rama: `feat/barra-carrera`, encima de `feat/sonido-cuenta-atras` · Entrega: un 
 - [x] T1 (S2, delegada: varios archivos, riesgo: contrato del protocolo) Victorias de cada asiento en el motor y en la vista · d2f90cf
 - [x] T2 (S1 S2 S3, delegada, junto con T1) La barra nueva, el marcador en las pestanas y el color de salir · d2f90cf
 - [x] T3 (inline) Comprobacion con dos navegadores contra el servidor de LAN y contra `wrangler dev`: temas, idiomas y tamanos · d2f90cf
+- [x] T4 (inline, pedido del usuario) Exploto como pildora roja, y Listo y salir intercambiados · 6eae832
 
 ## Log
 ### L1 · 2026-12-27 · Pedido original
@@ -35,3 +36,12 @@ Riesgo nativo: sin revision por estar RDD desactivado. Sin probar: el Worker des
 telefono real. A 320 px, un marcador de dos cifras quedaria pegado a "Disconnected (120s)".
 Pendiente, ya estaba: terminada la carrera, quien se cae o recarga no puede volver a la sala (AC-1008 de 003), y con
 el pierde la serie.
+
+### L3 · 2026-12-27 · Ajustes pedidos por el usuario
+> Falta poner en formato pildora el texto de Explotó cuando El jugador o el rival explotan.
+> Me resulta raro el boton de Menu para salir del lado izquierdo. Esperaba verlo del lado derecho. Probamos intercambiarlo de lugar con el botón de Listo? Si queda mejor lo dejamos asi, sino te pido una propuesta
+
+Se deja intercambiado: Listo cae del lado de tu tablero. Al mirarlo en el telefono, salir se estiraba a toda la fila
+al desaparecer Listo y quedaba bajo el dedo; ahora sigue a la derecha, con la frase al lado y el mismo alto.
+524 tests, typecheck y compilacion en verde. En Edge contra LAN, 6 salas de 320 a 1920 px: nada se mueve entre fases y
+salir nunca queda donde estaba Listo. No se repitio contra `wrangler dev`: solo cambia el cliente.

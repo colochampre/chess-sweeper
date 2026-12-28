@@ -50,8 +50,11 @@ import {
   isRaceLive,
   loseSent,
   openedCells,
+  raceJustEnded,
+  raceResult,
   sweepAhead,
   type LiveRace,
+  type RaceOutcome,
 } from './race.js';
 import {
   playDrawDecline,
@@ -125,6 +128,8 @@ interface AppState {
   pendingGame: GameKind | null;
   /** La carrera de buscaminas en curso: lo que conto el servidor y lo que va de camino. */
   race: LiveRace | null;
+  /** El cartel de la carrera recien terminada, mientras este abierto (AC-523 de 006). */
+  raceResult: RaceOutcome | null;
   /** Peon que ha llegado al final y espera a que se elija en que se convierte. */
   promoting: { from: Square; to: Square } | null;
   mode: Mode;
@@ -173,6 +178,7 @@ interface AppState {
   chooseGame: (game: GameKind) => void;
   readyForRace: (ready: boolean) => void;
   sweepRace: (op: SweeperOp, cell: number) => void;
+  closeRaceResult: () => void;
   promote: (to: PieceType) => void;
   startLocal: (options: LocalOptions) => void;
   restart: (overrides?: Partial<GameConfig>, seed?: number) => void;
@@ -350,6 +356,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           mode: 'online',
           game: message.game,
           race: null,
+          raceResult: null,
           promoting: null,
           humanColor: message.color,
           orientation: message.color,
@@ -401,10 +408,18 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
           else if (raceSeat !== null) saveSeat(raceSeat);
         }
         soundRace(s.race?.view ?? null, live.view);
+        // Se quita con la carrera siguiente, que tambien empieza asi cuando llega un rival nuevo.
+        const card =
+          race.phase !== 'over'
+            ? null
+            : raceJustEnded(s.race, race)
+              ? raceResult(race, Date.now())
+              : s.raceResult;
         const msLeft = race.rival?.msLeft;
         set({
           screen: 'race',
           race: live,
+          raceResult: card,
           online: {
             ...s.online,
             // Con rival sentado ya no se busca a nadie.
@@ -526,6 +541,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
     game: loadGame(),
     pendingGame: null,
     race: null,
+    raceResult: null,
     promoting: null,
     mode: 'hotseat',
     difficulty: 'normal',
@@ -598,6 +614,8 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
       soundRace(race.view, next.view);
       set({ race: next });
     },
+
+    closeRaceResult: () => set({ raceResult: null }),
 
     promote: (to) => {
       const { promoting, submitMove } = get();
@@ -771,6 +789,7 @@ const forgetSeatIfOver = (mode: Mode, view: PlayerView): void => {
         game,
         pendingGame: null,
         race: null,
+        raceResult: null,
         promoting: null,
         engine: null,
         view: null,

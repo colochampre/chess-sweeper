@@ -1,8 +1,9 @@
 import { SWEEPER_LEVELS, type SweeperLevel } from '@cm/engine';
 
 /**
- * Los mejores tiempos del buscaminas individual (006 FR-4). Viven solo en este navegador: no hay
- * servidor ni cuenta. Todo menos leer y guardar es puro, para probarlo sin navegador.
+ * Los mejores tiempos del buscaminas (006 FR-4), del individual y de las carreras ganadas. Viven solo
+ * en este navegador: no hay servidor ni cuenta. Todo menos leer y guardar es puro, para probarlo sin
+ * navegador.
  */
 export interface SweeperRecord {
   /** Lo que duro la partida, en ms y sin mas detalle que las centesimas. */
@@ -82,12 +83,29 @@ export const toHundredths = (ms: number): number => Math.floor(ms / 10) * 10;
 
 export const formatScore = (ms: number): string => (toHundredths(ms) / 1000).toFixed(2);
 
+/** Casillas sin mina destapadas, tal como se ve el tablero: solo ellas ensenan un numero. */
+export const openedSafe = ({ cells }: { cells: string }): number => cells.replace(/\D/g, '').length;
+
 /**
  * Cuanto se llevaba destapado, en tanto por ciento de las casillas sin mina (AC-412 de 006). Las
  * minas no cuentan ni destapadas.
  */
-export function safePercent(revealed: readonly boolean[], mines: readonly boolean[] | null): number {
-  if (mines === null) return 0;
-  const safe = mines.filter((mine) => !mine).length;
-  return (100 * revealed.filter((seen, cell) => seen && !mines[cell]).length) / safe;
+export const safePercent = (board: { cells: string; mineCount: number }): number =>
+  (100 * openedSafe(board)) / (board.cells.length - board.mineCount);
+
+/** Un tiempo ganador y como quedo la tabla. */
+export interface RecordedTime extends AddedTime {
+  ms: number;
+}
+
+/**
+ * Apunta un tiempo ganador, del individual o de la carrera. Lee en el momento: otra pestana pudo
+ * guardar tiempos mientras tanto.
+ */
+export function recordTime(level: SweeperLevel, elapsed: number, at: number): RecordedTime {
+  const ms = toHundredths(elapsed);
+  const records = loadRecords();
+  const added = addTime(records[level] ?? [], { ms, at });
+  if (added.place !== null) saveRecords({ ...records, [level]: added.best });
+  return { ms, ...added };
 }

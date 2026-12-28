@@ -4,12 +4,15 @@
  */
 import {
   predictSweeper,
+  sweeperSize,
   type RacePhase,
   type RaceSideView,
   type RaceSweep,
   type RaceView,
 } from '@cm/engine';
 import type { Key } from './i18n.js';
+import { loadRecords, openedSafe, recordTime, safePercent, type SweeperRecord } from './sweeperRecords.js';
+import type { SweeperOutcome } from './sweeperStore.js';
 
 export interface RaceInfo {
   view: RaceView;
@@ -110,14 +113,15 @@ export function raceStatus(view: RaceView, phase: RacePhase): Key {
     case 'playing':
       if (view.you.board.status === 'lost') return 'race.youExploded';
       return view.rival?.board.status === 'lost' ? 'race.rivalExploded' : 'race.go';
-    case 'over':
-      if (view.outcome === 'draw') {
-        return view.reason === 'both-exploded' ? 'race.draw' : 'race.drawAbandoned';
-      }
+    case 'over': {
+      const exploded = view.reason === 'both-exploded';
+      const left = view.reason === 'abandoned';
+      if (view.outcome === 'draw') return exploded ? 'race.draw' : 'race.drawAbandoned';
       if (view.outcome === 'won') {
-        return view.reason === 'abandoned' ? 'race.wonAbandoned' : 'race.won';
+        return exploded ? 'race.wonMore' : left ? 'race.wonAbandoned' : 'race.won';
       }
-      return view.reason === 'abandoned' ? 'race.lostAbandoned' : 'race.lost';
+      return exploded ? 'race.lostMore' : left ? 'race.lostAbandoned' : 'race.lost';
+    }
   }
 }
 
@@ -140,4 +144,54 @@ export function sideNote(side: RaceSideView, phase: RacePhase): Key | null {
 
 /** Casillas destapadas entre dos tableros seguidos. Un tablero nuevo tiene menos, y son cero. */
 export const openedCells = (before: string, now: string): number =>
-  Math.max(0, now.replace(/\D/g, '').length - before.replace(/\D/g, '').length);
+  Math.max(0, openedSafe({ cells: now }) - openedSafe({ cells: before }));
+
+/** Lo que dice el cartel en la carrera (AC-523 de 006): lo del individual, y tres casos mas. */
+export type RaceOutcome =
+  | SweeperOutcome
+  /**
+   * Sin limpiar el tablero no hay tiempo, y no se guarda nada. `ahead` gano sin explotar, porque el
+   * rival se fue; `further` exploto, pero habia destapado mas.
+   */
+  | { outcome: 'ahead' | 'further' | 'draw'; pct: number; best: SweeperRecord[] };
+
+/**
+ * La carrera acaba de terminar delante de ti. Una vista que ya llega terminada, como al recargar la
+ * pagina, no cuenta: el cartel ya salio y el tiempo ya esta guardado.
+ */
+export const raceJustEnded = (before: LiveRace | null, told: RaceView): boolean =>
+  before !== null && before.told.phase !== 'over' && told.phase === 'over';
+
+/** El cartel de una carrera recien terminada. Ganando limpio, ademas guarda el tiempo: una vez. */
+export function raceResult(told: RaceView, at: number): RaceOutcome {
+  if (told.outcome === 'won' && told.clearedMs !== null) {
+    return { outcome: 'won', ...recordTime(told.level, told.clearedMs, at) };
+  }
+  const { mineCount } = sweeperSize(told.level, 'race');
+  const { cells, status } = told.you.board;
+  const won = status === 'lost' ? 'further' : 'ahead';
+  return {
+    outcome: told.outcome === 'won' ? won : told.outcome === 'draw' ? 'draw' : 'lost',
+    pct: safePercent({ cells, mineCount }),
+    best: loadRecords()[told.level] ?? [],
+  };
+}
+
+/**
+ * La revancha desde el cartel, o `null` si ya no puede haberla (AC-524 de 006). Dice lo mismo que la
+ * barra con menos palabras, para caber en una fila con el otro boton.
+ */
+export function rematchButton(view: RaceView): { label: Key; waiting: boolean } | null {
+  if (readyLabel(view, 'over') === null) return null;
+  if (view.you.ready) return { label: 'sweeper.rematchWaiting', waiting: true };
+  return { label: view.rival?.ready ? 'sweeper.rematchAccept' : 'over.rematch', waiting: false };
+}
+
+/**
+ * Lo que cuesta irse con tu tablero en juego (AC-510 de 006). Contra un rival que ya exploto es
+ * empate, salvo que hubiera destapado mas que tu y siga ahi: entonces gana el.
+ */
+export function leaveWarning({ you, rival }: RaceView): Key {
+  if (rival?.board.status !== 'lost') return 'leave.body';
+  return !rival.left && openedSafe(rival.board) > openedSafe(you.board) ? 'leave.body' : 'leave.bodyDraw';
+}

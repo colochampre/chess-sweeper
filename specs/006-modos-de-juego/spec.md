@@ -60,16 +60,17 @@ Es el mismo motor sin minas, no una segunda copia de las reglas.
   y despues las casillas.
 - **AC-407** Lo que va debajo del tablero, el boton y la ayuda, empieza y termina donde el, sea cual sea
   el nivel.
-- **AC-408** Los 3 mejores tiempos de cada nivel se guardan en el navegador, sin servidor. Un dato
-  guardado que no tiene la forma esperada se ignora, y sin almacenamiento se juega igual.
+- **AC-408** Los 3 mejores tiempos de cada nivel se guardan en el navegador, sin servidor. Cuentan
+  los del individual y los de las carreras ganadas limpiando el tablero. Un dato guardado que no tiene
+  la forma esperada se ignora, y sin almacenamiento se juega igual.
 - **AC-409** Al terminar, gane o pierda, sale un cartel sobre el tablero con los mejores tiempos del
   nivel y su fecha. Al ganar lleva una cara riendo y el tiempo en segundos con dos decimales, con el
   recien hecho resaltado, y la frase bajo el tablero dice el mismo tiempo. Al perder lleva una cara
   vendada y cuanto se habia destapado, sin resaltar ninguno, y si no hay tiempos no hay lista.
   Perder no guarda nada.
 - **AC-410** El cartel dice record cuando el tiempo es menor que alguno de los que ya estaban
-  guardados en ese nivel. Ni la primera victoria, ni llenar un puesto libre, ni empatar lo son. Se
-  compara en centesimas, lo mismo que se ve.
+  guardados en ese nivel, tambien al ganar una carrera. Ni la primera victoria, ni llenar un puesto
+  libre, ni empatar lo son. Se compara en centesimas, lo mismo que se ve.
 - **AC-411** El cartel permite ver el tablero, que lo cierra y deja la partida como quedo, y empezar
   una partida nueva del mismo nivel. Una flecha pegada a ese boton despliega los tres niveles, con el
   actual marcado, y elegir uno empieza una partida en el. Ningun boton toma el foco solo.
@@ -83,7 +84,8 @@ la pantalla. Como se coloca, AC-406 y AC-407 son maquetado y se comprueban a man
 AC-408 a AC-413 estan en `packages/client/tests/sweeperRecords.test.ts`: la tabla, lo guardado, el
 porcentaje, el estado al terminar, lo que pinta el cartel y que la hoja de estilos pide la espera. Su
 aspecto, que quepa sobre el tablero, hacia donde abre el desplegable, la espera en el navegador y el
-foco al pulsar se comprueban a mano.
+foco al pulsar se comprueban a mano. Que las carreras ganadas cuenten (AC-408 y AC-410) esta en
+`packages/client/tests/raceCard.test.ts`.
 
 ## FR-5 · Carrera
 
@@ -92,7 +94,8 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-501** Empieza cuando los dos han pulsado Listo, tras una cuenta atras de 3 segundos.
 - **AC-502** Hasta que la cuenta termina ningun tablero responde. Lo decide el servidor.
 - **AC-503** El primero que limpia su tablero gana y la carrera termina.
-- **AC-504** Si uno explota, el otro sigue. Si explotan los dos, es empate.
+- **AC-504** Si uno explota, el otro sigue. Si explotan los dos, gana el que mas casillas sin mina
+  destapo, que con campos iguales es el de mayor porcentaje; con las mismas es empate.
 - **AC-505** Cada jugador solo puede tocar su tablero. El del rival se ve, pero no responde.
 - **AC-506** Los dos campos tienen las mismas minas y el mismo tamano, pero repartidas de forma
   distinta: con el mismo campo, mirar el tablero del rival seria copiar.
@@ -105,7 +108,10 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
   numeros de las casillas tapadas tampoco, salvo los de AC-521.
   Se sortean sin semilla, como las de una sala (AC-205 de 003).
 - **AC-510** Irse, o ausentarse mas de `ABSENCE_FORFEIT_MS`, con el tablero en juego da la victoria
-  al rival; si el rival ya habia explotado, es empate. Quien ya exploto puede irse sin alterar nada.
+  al rival; si el rival ya habia explotado, gana solo si habia destapado mas, y si no es empate. Quien
+  se va o agota la ausencia nunca gana: quien ya exploto puede irse sin terminar la carrera del otro,
+  pero si este explota despues con menos destapado es empate. El aviso al salir dice cual de las dos
+  cosas va a pasar.
 - **AC-511** Irse o perder la conexion durante la cuenta atras la cancela: todavia no se jugaba.
 - **AC-512** La revancha es volver a pulsar Listo los dos. Tableros nuevos y cuenta atras nueva.
 - **AC-513** Se entra por codigo o por emparejamiento, y solo se empareja a igual cantidad de minas.
@@ -121,8 +127,8 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
   animacion suave, o sin ella si el sistema pide menos movimiento. En un telefono de pie el tablero de 99
   minas mide como mucho lo que la pantalla, para que ahi se vea entero, con casillas de 16px como minimo.
 - **AC-519** Al terminar la carrera, si el resultado y la revancha quedaron fuera de la vista, la pagina
-  sube hasta ellos igual de suave. Espera un momento antes: deja ver el tablero, y quien seguia tocando
-  casillas no pulsa un boton sin querer.
+  sube hasta el cartel, o hasta la barra si no lo hay, igual de suave. Espera un momento antes: deja ver
+  el tablero, y quien seguia tocando casillas no pulsa un boton sin querer.
 - **AC-520** Tus jugadas se ven y suenan en el acto, sin esperar la ida y vuelta al servidor: las
   banderas siempre, y al destapar, si con lo que se ve ya se podia deducir que la casilla era segura.
   Solo esperan la primera casilla, lo que hay que adivinar y las deducciones mas dificiles.
@@ -132,6 +138,21 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
 - **AC-522** Manda el servidor. Contesta a cada jugada, cambie algo o no, y lo que diga sustituye a lo
   dibujado. Lo que siga de camino se conserva mientras tanto, y que se gana o se pierde solo lo dice el.
   Si se cae la conexion se vuelve a lo ultimo que confirmo, y lo que se pulse sin ella se le manda al volver.
+- **AC-523** A quien ve terminar la carrera le sale sobre su tablero el cartel del individual, tambien
+  si la ve terminar al recuperar la conexion, pero no al recargar la pagina despues. Ganando limpio
+  lleva su tiempo, medido por el servidor desde el fin de la cuenta atras, y lo guarda una vez. Ganando
+  de otra manera, perdiendo o empatando lleva cuanto destapo, segun lo ultimo que dijo el servidor, y
+  no guarda nada. El empate tiene su titulo, y tambien ganar habiendo explotado: dice que llegaste mas
+  lejos, no que lo hiciste bien. Se quita al cerrarlo, con la carrera siguiente, al llegar un rival
+  nuevo y al salir. En un telefono, quien miraba el tablero del rival vuelve al suyo.
+- **AC-524** El cartel de la carrera permite ver el tablero y pedir la revancha, sin niveles. Pedida,
+  el cartel sigue y el boton espera al rival; si la pidio el, es para aceptarla. Si el rival se fue no
+  hay boton. Aqui y en el individual, los botones van en una fila y ocupan el ancho del cartel.
+
+AC-501 a AC-515 estan en `packages/engine/tests/race.test.ts`, salvo lo que es de pantalla. AC-520 a
+AC-522, en `packages/client/tests/raceAhead.test.ts`. AC-523, AC-524, las frases de la barra y el aviso
+al salir, en `packages/client/tests/raceCard.test.ts`. La colocacion de los tableros y del cartel, hacia
+donde se desplaza la pagina y la vuelta al tablero propio se comprueban a mano.
 
 ## FR-6 · Sonido al destapar
 

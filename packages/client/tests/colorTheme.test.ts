@@ -149,4 +149,18 @@ describe('004 FR-12 los colores de cada tema', () => {
       expect(contrast(c['--on-accent'], c['--accent']), `${value}: boton principal`).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('AC-1310: en los carteles, los botones secundarios se distinguen del fondo y se leen', () => {
+    for (const { value } of COLOR_THEMES) {
+      const c = themeTokens(value);
+      for (const fill of ['--raised', '--raised-hover']) {
+        expect(contrast(c[fill], c['--bg-soft']), `${value}: ${fill} sobre el cartel`).toBeGreaterThanOrEqual(1.4);
+        expect(contrast(c['--text'], c[fill]), `${value}: texto sobre ${fill}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(c['--raised-hover'], value).not.toBe(c['--raised']);
+    }
+    // Todos los carteles: final de ajedrez, final de buscaminas, carrera y aviso al salir.
+    const rule = /\.game-over \.row > button:not\(\.primary\) \{([^}]*)\}/.exec(read('../src/styles.css'));
+    expect(rule?.[1]).toContain('background: var(--raised);');
+  });
 });

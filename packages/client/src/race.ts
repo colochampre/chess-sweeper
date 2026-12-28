@@ -150,7 +150,7 @@ export function readyLabel(view: RaceView, phase: RacePhase): Key | null {
 }
 
 /** Lo que se dice al lado del nombre de cada jugador, si hay algo que decir. */
-export function sideNote(side: RaceSideView, phase: RacePhase): PillNote | 'race.side.exploded' | null {
+export function sideNote(side: RaceSideView, phase: RacePhase): PillNote | null {
   if (side.left) return 'side.left';
   if (!side.connected) return 'side.away';
   if (phase === 'lobby' || phase === 'over') return side.ready ? 'race.side.ready' : null;

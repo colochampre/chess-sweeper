@@ -106,9 +106,9 @@ describe('006 AC-525 el marcador en la pantalla', () => {
 });
 
 describe('006 AC-516 el orden de la barra', () => {
-  it('AC-516: salir, marcador con su frase y Listo, y salir lleva un icono que no se lee', () => {
+  it('AC-516: Listo, marcador con su frase y salir, que lleva un icono que no se lee', () => {
     const html = screenOf(seated(), 'w');
-    const at = ['race-menu', 'race-score', 'race-status', 'race-ready'].map((name) => html.indexOf(name));
+    const at = ['race-ready', 'race-score', 'race-status', 'race-menu'].map((name) => html.indexOf(name));
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(at[0]).toBeGreaterThan(-1);
     expect(html).toMatch(/<button class="race-menu"><svg[^>]*aria-hidden="true"/);

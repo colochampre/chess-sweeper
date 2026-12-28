@@ -589,7 +589,8 @@ button.danger:hover:not(:disabled) {
   line-height: 1.5;
   white-space: nowrap;
 }
-.presence.gone {
+.presence.gone,
+.presence.exploded {
   background: var(--pill-danger);
   color: var(--on-pill-danger);
 }
@@ -1569,8 +1570,8 @@ button.face:active:not(:disabled),
   --race-chrome: 290px;
 }
 /*
- * Salir a la izquierda, el marcador con la frase en el centro, encima del hueco entre los tableros, y
- * Listo a la derecha. Los lados miden lo mismo y fijo, y el centro tiene alto fijo: nada se mueve
+ * Listo a la izquierda, el marcador con la frase en el centro, encima del hueco entre los tableros, y
+ * salir a la derecha. Los lados miden lo mismo y fijo, y el centro tiene alto fijo: nada se mueve
  * cuando cambia lo que dicen ni cuando aparece Listo (AC-516 de 006).
  */
 .race-bar {
@@ -1623,16 +1624,16 @@ button.face:active:not(:disabled),
 }
 /* La revancha que pide el rival es larga: baja a dos lineas sin agrandar la barra. */
 .race-ready {
-  grid-area: 1 / 3;
-  justify-self: end;
+  grid-area: 1 / 1;
+  justify-self: start;
   min-width: 9rem;
   padding-inline: 0.5rem;
   font-size: 0.9rem;
   line-height: 1.15;
 }
 .race-menu {
-  grid-area: 1 / 1;
-  justify-self: start;
+  grid-area: 1 / 3;
+  justify-self: end;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1708,10 +1709,6 @@ button.face:active:not(:disabled),
   align-items: baseline;
   gap: 0.6rem;
   margin-bottom: 0.4rem;
-}
-.race-name .note {
-  font-size: 0.8rem;
-  color: var(--warn);
 }
 /* Encima de los dos tableros: mientras se cuenta no hay nada que tocar. */
 .race-count {
@@ -2166,17 +2163,13 @@ button.face:active:not(:disabled),
     border-color: var(--accent);
     background: var(--selected);
   }
-  .race-tabs .note {
-    font-size: 0.78rem;
-    color: var(--warn);
-  }
   .race-tabs ~ .race-split .race-name {
     display: none;
   }
   /* La frase arriba, siempre con sitio para dos lineas, y los botones debajo: que cambie lo que dice
      o aparezca Listo no puede mover el tablero. */
   .race-bar {
-    grid-template-columns: minmax(5.5rem, auto) 1fr;
+    grid-template: 2.2rem 36px / 1fr minmax(5.5rem, auto);
     gap: 0.4rem 0.5rem;
     padding: 0.4rem 0.5rem;
   }
@@ -2197,19 +2190,24 @@ button.face:active:not(:disabled),
     text-align: center;
   }
   .race-ready {
-    grid-area: 2 / 2;
+    grid-area: 2 / 1;
     justify-self: stretch;
     min-width: 0;
     font-size: 0.88rem;
     line-height: 1.15;
   }
   .race-menu {
-    grid-area: 2 / 1;
+    grid-area: 2 / 2;
     justify-self: stretch;
   }
-  /* Sin boton de Listo detras, salir se queda con la fila. */
-  .race-menu:nth-last-child(2) {
-    grid-column: 1 / -1;
+  /* Sin boton de Listo, la frase ocupa las dos filas y salir sigue a la derecha: si se estirara, quedaria
+     bajo el dedo que acaba de pulsar Listo. */
+  .race-middle:first-child {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .race-middle:first-child + .race-menu {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
   }
 }
 /*

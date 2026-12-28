@@ -58,11 +58,7 @@ function SideName({
   return (
     <>
       <strong>{t(name)}</strong>
-      {note === 'race.side.exploded' ? (
-        <span className="note">{t(note)}</span>
-      ) : (
-        note !== null && <PresencePill note={note} secondsLeft={secondsLeft} />
-      )}
+      {note !== null && <PresencePill note={note} secondsLeft={secondsLeft} />}
     </>
   );
 }
@@ -194,16 +190,6 @@ export function SweeperRace() {
   return (
     <div className="race">
       <div ref={bar} className={`panel race-bar${outcome === null ? '' : ` ${outcome}`}`}>
-        <button className="race-menu" onClick={s.askLeave}>
-          <ExitIcon />
-          {t('hud.menu')}
-        </button>
-        <div className="race-middle">
-          {view.rival !== null && <Score mine={view.you.wins} theirs={view.rival.wins} />}
-          <strong className="race-status" role="status">
-            {s.online.connected ? t(raceStatus(view, phase)) : t('hud.reconnecting')}
-          </strong>
-        </div>
         {ready !== null && (
           <button
             className={`race-ready${view.you.ready ? '' : ' primary'}`}
@@ -212,6 +198,16 @@ export function SweeperRace() {
             {t(ready)}
           </button>
         )}
+        <div className="race-middle">
+          {view.rival !== null && <Score mine={view.you.wins} theirs={view.rival.wins} />}
+          <strong className="race-status" role="status">
+            {s.online.connected ? t(raceStatus(view, phase)) : t('hud.reconnecting')}
+          </strong>
+        </div>
+        <button className="race-menu" onClick={s.askLeave}>
+          <ExitIcon />
+          {t('hud.menu')}
+        </button>
       </div>
 
       {s.error && <div className="panel error">{t(s.error)}</div>}

@@ -120,10 +120,11 @@ Dos jugadores en una sala, cada uno con su tablero. Gana el primero que lo limpi
   devuelve al propio.
 - **AC-515** Mientras falte alguien por pulsar Listo se dice que la carrera empieza cuando lo esten los
   dos; y con el tuyo ya pulsado, que falta el del rival.
-- **AC-516** En la barra, encima de los tableros, salir va a la izquierda con un color propio
-  (AC-1312 de 004), el marcador en el centro con esa frase debajo, y Listo o la revancha a la derecha.
+- **AC-516** En la barra, encima de los tableros, Listo o la revancha va a la izquierda, el marcador en
+  el centro con esa frase debajo, y salir a la derecha con un color propio (AC-1312 de 004).
   Nada se mueve ni cambia de alto cuando aparece el boton o cambia lo que dicen. En un telefono la
-  frase va arriba, y debajo salir a la izquierda y Listo con el resto de la fila.
+  frase va arriba, y debajo salir a la derecha y Listo con el resto de la fila; sin Listo, la frase y
+  salir van en una fila del mismo alto, y salir no queda donde estaba Listo.
 - **AC-517** El codigo de sala se ve en el sitio del tablero del rival, y solo hasta que llega.
 - **AC-518** Al pulsar Listo, si el tablero queda cortado por abajo, la pagina baja hasta el con una
   animacion suave, o sin ella si el sistema pide menos movimiento. En un telefono de pie el tablero de 99
